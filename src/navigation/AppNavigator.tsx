@@ -2,13 +2,18 @@ import React from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import Icon from "react-native-vector-icons/MaterialIcons";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import { useAuthStore } from "@/store/authStore";
 import { useThemeStore } from "@/store/themeStore";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { HomeScreen } from "@/screens/HomeScreen";
 import { DeviceDetailScreen } from "@/screens/DeviceDetailScreen";
 import { SettingsScreen } from "@/screens/SettingsScreen";
+import { RoomsScreen } from "@/screens/RoomsScreen";
+import { ScenesScreen } from "@/screens/ScenesScreen";
+import { AutomationsScreen } from "@/screens/AutomationsScreen";
+import { NotificationsScreen } from "@/screens/NotificationsScreen";
+import { ProfileScreen } from "@/screens/ProfileScreen";
 import { RootStackParamList } from "@/types";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -20,7 +25,17 @@ const MainTabs = () => {
   return (
     <Tab.Navigator
       screenOptions={{
-        headerShown: false,
+        headerShown: true,
+        headerStyle: {
+          backgroundColor: isDark ? "#1f2937" : "#ffffff",
+          elevation: 2,
+          shadowOpacity: 0.1,
+        },
+        headerTintColor: isDark ? "#f3f4f6" : "#111827",
+        headerTitleStyle: {
+          fontWeight: "600",
+          fontSize: 18,
+        },
         tabBarActiveTintColor: "#3b82f6",
         tabBarInactiveTintColor: isDark ? "#9ca3af" : "#6b7280",
         tabBarStyle: {
@@ -33,17 +48,54 @@ const MainTabs = () => {
         name="Home"
         component={HomeScreen}
         options={{
+          tabBarLabel: "Home",
+          headerTitle: "Smart Home",
           tabBarIcon: ({ color, size }) => (
             <Icon name="home" size={size} color={color} />
           ),
         }}
       />
       <Tab.Screen
-        name="Settings"
-        component={SettingsScreen}
+        name="Rooms"
+        component={RoomsScreen}
         options={{
+          tabBarLabel: "Rooms",
+          headerTitle: "Rooms",
           tabBarIcon: ({ color, size }) => (
-            <Icon name="settings" size={size} color={color} />
+            <Icon name="door-open" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Scenes"
+        component={ScenesScreen}
+        options={{
+          tabBarLabel: "Scenes",
+          headerTitle: "Scenes",
+          tabBarIcon: ({ color, size }) => (
+            <Icon name="lightbulb-multiple" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Automations"
+        component={AutomationsScreen}
+        options={{
+          tabBarLabel: "Auto",
+          headerTitle: "Automations",
+          tabBarIcon: ({ color, size }) => (
+            <Icon name="robot" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          tabBarLabel: "Profile",
+          headerTitle: "Profile",
+          tabBarIcon: ({ color, size }) => (
+            <Icon name="account" size={size} color={color} />
           ),
         }}
       />
@@ -81,6 +133,18 @@ export const AppNavigator = () => {
               options={{
                 headerShown: true,
                 title: "Device Details",
+                headerStyle: {
+                  backgroundColor: isDark ? "#1f2937" : "#ffffff",
+                },
+                headerTintColor: isDark ? "#f9fafb" : "#111827",
+              }}
+            />
+            <Stack.Screen
+              name="Notifications"
+              component={NotificationsScreen}
+              options={{
+                headerShown: true,
+                title: "Notifications",
                 headerStyle: {
                   backgroundColor: isDark ? "#1f2937" : "#ffffff",
                 },

@@ -141,6 +141,27 @@ class ApiService {
     const response = await this.client.patch("/preferences", preferences);
     return response.data;
   }
+
+  // Generic HTTP methods for other services
+  get(url: string, config?: any) {
+    return this.client.get(url, config);
+  }
+
+  post(url: string, data?: any, config?: any) {
+    return this.client.post(url, data, config);
+  }
+
+  put(url: string, data?: any, config?: any) {
+    return this.client.put(url, data, config);
+  }
+
+  patch(url: string, data?: any, config?: any) {
+    return this.client.patch(url, data, config);
+  }
+
+  delete(url: string, config?: any) {
+    return this.client.delete(url, config);
+  }
 }
 
 export const api = new ApiService();

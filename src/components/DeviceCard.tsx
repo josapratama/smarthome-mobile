@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { Device } from "@/types";
+import { Device } from "@/services/devices";
 
 interface DeviceCardProps {
   device: Device;
@@ -10,12 +10,10 @@ interface DeviceCardProps {
 export const DeviceCard: React.FC<DeviceCardProps> = ({ device, onPress }) => {
   const getStatusStyle = () => {
     switch (device.status) {
-      case "ONLINE":
+      case "online":
         return styles.statusOnline;
-      case "OFFLINE":
+      case "offline":
         return styles.statusOffline;
-      case "ERROR":
-        return styles.statusError;
       default:
         return styles.statusOffline;
     }
@@ -23,12 +21,10 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({ device, onPress }) => {
 
   const getStatusTextStyle = () => {
     switch (device.status) {
-      case "ONLINE":
+      case "online":
         return styles.statusTextOnline;
-      case "OFFLINE":
+      case "offline":
         return styles.statusTextOffline;
-      case "ERROR":
-        return styles.statusTextError;
       default:
         return styles.statusTextOffline;
     }
@@ -46,9 +42,10 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({ device, onPress }) => {
           </Text>
         </View>
       </View>
-      <Text style={styles.type}>{device.deviceType}</Text>
+      <Text style={styles.type}>{device.type}</Text>
+      {device.room && <Text style={styles.room}>{device.room.name}</Text>}
       <Text style={styles.lastSeen}>
-        Last seen: {new Date(device.lastSeenAt).toLocaleString()}
+        Last seen: {new Date(device.lastSeen).toLocaleString()}
       </Text>
     </TouchableOpacity>
   );
@@ -111,5 +108,10 @@ const styles = StyleSheet.create({
   lastSeen: {
     fontSize: 12,
     color: "#9ca3af",
+  },
+  room: {
+    fontSize: 14,
+    color: "#3b82f6",
+    marginBottom: 4,
   },
 });

@@ -4,7 +4,7 @@ import { useThemeStore } from "@/store/themeStore";
 
 interface CardProps {
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: ViewStyle | ViewStyle[];
 }
 
 export const Card: React.FC<CardProps> = ({ children, style }) => {

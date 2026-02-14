@@ -21,22 +21,24 @@ export interface CreateRoomDto {
 export const roomsApi = {
   getAll: async (): Promise<Room[]> => {
     const response = await api.get("/rooms");
-    return response.data;
+    return Array.isArray(response.data)
+      ? response.data
+      : response.data?.data || [];
   },
 
   getById: async (id: string): Promise<Room> => {
     const response = await api.get(`/rooms/${id}`);
-    return response.data;
+    return response.data?.data || response.data;
   },
 
   create: async (data: CreateRoomDto): Promise<Room> => {
     const response = await api.post("/rooms", data);
-    return response.data;
+    return response.data?.data || response.data;
   },
 
   update: async (id: string, data: Partial<CreateRoomDto>): Promise<Room> => {
     const response = await api.put(`/rooms/${id}`, data);
-    return response.data;
+    return response.data?.data || response.data;
   },
 
   delete: async (id: string): Promise<void> => {

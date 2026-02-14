@@ -67,7 +67,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   ).length;
 
   const handleDevicePress = (deviceId: string) => {
-    navigation.navigate("DeviceDetail", { deviceId });
+    navigation.navigate("DeviceDetail", { deviceId: parseInt(deviceId) });
   };
 
   const handleRoomPress = (roomId: string) => {
@@ -85,35 +85,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 
   const renderHeader = () => (
     <View>
-      {/* Welcome Header */}
-      <View style={styles.header}>
-        <View>
-          <Text
-            style={[styles.greeting, { color: isDark ? "#9ca3af" : "#6b7280" }]}
-          >
-            Welcome back,
-          </Text>
-          <Text
-            style={[styles.userName, { color: isDark ? "#f3f4f6" : "#111827" }]}
-          >
-            {user?.name || user?.username || "User"}
-          </Text>
-        </View>
-        <TouchableOpacity
-          style={[
-            styles.iconButton,
-            { backgroundColor: isDark ? "#1f2937" : "#ffffff" },
-          ]}
-          onPress={() => navigation.navigate("Notifications" as any)}
-        >
-          <Icon
-            name="bell-outline"
-            size={24}
-            color={isDark ? "#f3f4f6" : "#111827"}
-          />
-        </TouchableOpacity>
-      </View>
-
       {/* Stats Cards */}
       <View style={styles.statsContainer}>
         <Card style={[styles.statCard, { flex: 1, marginRight: 8 }]}>
@@ -179,7 +150,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               <Card
                 style={[
                   styles.roomCard,
-                  selectedRoom === null && styles.roomCardActive,
+                  ...(selectedRoom === null ? [styles.roomCardActive] : []),
                 ]}
               >
                 <Icon
@@ -317,12 +288,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <DeviceCard
-            id={item.id}
-            name={item.name}
-            type={item.type}
-            status={item.status}
-            state={item.state}
-            room={item.room?.name}
+            device={item}
             onPress={() => handleDevicePress(item.id)}
           />
         )}
@@ -365,36 +331,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 16,
-    paddingTop: 8,
-  },
-  greeting: {
-    fontSize: 14,
-    marginBottom: 4,
-  },
-  userName: {
-    fontSize: 24,
-    fontWeight: "bold",
-  },
-  iconButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
   statsContainer: {
     flexDirection: "row",
     paddingHorizontal: 16,
+    paddingTop: 16,
     marginBottom: 16,
   },
   statCard: {

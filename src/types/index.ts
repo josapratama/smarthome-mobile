@@ -2,6 +2,7 @@
 export interface User {
   id: number;
   username: string;
+  name?: string;
   email: string;
   role: "USER" | "ADMIN";
   createdAt: string;
@@ -105,8 +106,12 @@ export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
   Home: undefined;
+  Rooms: undefined;
+  Scenes: undefined;
+  Automations: undefined;
+  Profile: undefined;
   Devices: undefined;
   DeviceDetail: { deviceId: number };
+  Notifications: undefined;
   Settings: undefined;
-  Profile: undefined;
 };

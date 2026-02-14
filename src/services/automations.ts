@@ -25,17 +25,19 @@ export interface CreateAutomationDto {
 export const automationsApi = {
   getAll: async (): Promise<Automation[]> => {
     const response = await api.get("/automations");
-    return response.data;
+    return Array.isArray(response.data)
+      ? response.data
+      : response.data?.data || [];
   },
 
   getById: async (id: string): Promise<Automation> => {
     const response = await api.get(`/automations/${id}`);
-    return response.data;
+    return response.data?.data || response.data;
   },
 
   create: async (data: CreateAutomationDto): Promise<Automation> => {
     const response = await api.post("/automations", data);
-    return response.data;
+    return response.data?.data || response.data;
   },
 
   update: async (
@@ -43,7 +45,7 @@ export const automationsApi = {
     data: Partial<CreateAutomationDto>,
   ): Promise<Automation> => {
     const response = await api.put(`/automations/${id}`, data);
-    return response.data;
+    return response.data?.data || response.data;
   },
 
   delete: async (id: string): Promise<void> => {
@@ -52,6 +54,6 @@ export const automationsApi = {
 
   toggle: async (id: string, enabled: boolean): Promise<Automation> => {
     const response = await api.patch(`/automations/${id}`, { enabled });
-    return response.data;
+    return response.data?.data || response.data;
   },
 };

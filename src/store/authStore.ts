@@ -18,6 +18,9 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   isAuthenticated: false,
 
   init: async () => {
+    // Initialize storage cache first
+    await storage.init();
+    // Then load user data
     await get().loadUser();
   },
 
