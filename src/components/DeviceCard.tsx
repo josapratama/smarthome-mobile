@@ -9,44 +9,31 @@ interface DeviceCardProps {
 
 export const DeviceCard: React.FC<DeviceCardProps> = ({ device, onPress }) => {
   const getStatusStyle = () => {
-    switch (device.status) {
-      case "online":
-        return styles.statusOnline;
-      case "offline":
-        return styles.statusOffline;
-      default:
-        return styles.statusOffline;
-    }
+    return device.status ? styles.statusOnline : styles.statusOffline;
   };
 
   const getStatusTextStyle = () => {
-    switch (device.status) {
-      case "online":
-        return styles.statusTextOnline;
-      case "offline":
-        return styles.statusTextOffline;
-      default:
-        return styles.statusTextOffline;
-    }
+    return device.status ? styles.statusTextOnline : styles.statusTextOffline;
   };
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
       <View style={styles.header}>
         <Text style={styles.name} numberOfLines={1}>
-          {device.name}
+          {device.deviceName}
         </Text>
         <View style={[styles.statusBadge, getStatusStyle()]}>
           <Text style={[styles.statusText, getStatusTextStyle()]}>
-            {device.status}
+            {device.status ? "online" : "offline"}
           </Text>
         </View>
       </View>
-      <Text style={styles.type}>{device.type}</Text>
-      {device.room && <Text style={styles.room}>{device.room.name}</Text>}
-      <Text style={styles.lastSeen}>
-        Last seen: {new Date(device.lastSeen).toLocaleString()}
-      </Text>
+      <Text style={styles.type}>{device.deviceType}</Text>
+      {device.lastSeenAt && (
+        <Text style={styles.lastSeen}>
+          Last seen: {new Date(device.lastSeenAt).toLocaleString()}
+        </Text>
+      )}
     </TouchableOpacity>
   );
 };

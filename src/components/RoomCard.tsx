@@ -5,7 +5,7 @@ import { useThemeStore } from "@/store/themeStore";
 import { Card } from "./Card";
 
 interface RoomCardProps {
-  id: string;
+  id: number;
   name: string;
   deviceCount: number;
   activeDevices: number;

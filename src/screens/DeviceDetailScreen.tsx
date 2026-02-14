@@ -9,8 +9,7 @@ import {
 } from "react-native";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRoute, useNavigation } from "@react-navigation/native";
-import { api } from "@/services/api";
-import { Device, DeviceState } from "@/types";
+import { devicesApi } from "@/services/devices";
 import { Button } from "@/components/Button";
 
 export const DeviceDetailScreen = () => {
@@ -21,26 +20,14 @@ export const DeviceDetailScreen = () => {
 
   const { data: device, isLoading } = useQuery({
     queryKey: ["device", deviceId],
-    queryFn: async () => {
-      const response = await api.getDevice(deviceId);
-      return response.data as Device;
-    },
-  });
-
-  const { data: deviceState } = useQuery({
-    queryKey: ["deviceState", deviceId],
-    queryFn: async () => {
-      const response = await api.getDeviceState(deviceId);
-      return response.data as DeviceState;
-    },
-    refetchInterval: 5000, // Refresh every 5 seconds
+    queryFn: () => devicesApi.getById(String(deviceId)),
   });
 
   const commandMutation = useMutation({
-    mutationFn: ({ command, params }: { command: string; params?: any }) =>
-      api.sendCommand(deviceId, command, params),
+    mutationFn: (control: { action: string; value?: any }) =>
+      devicesApi.control(String(deviceId), control),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["deviceState", deviceId] });
+      queryClient.invalidateQueries({ queryKey: ["device", deviceId] });
       Alert.alert("Success", "Command sent successfully");
     },
     onError: (error: any) => {
@@ -52,24 +39,13 @@ export const DeviceDetailScreen = () => {
   });
 
   const handleToggle = () => {
-    const currentState = deviceState?.state?.power || false;
     commandMutation.mutate({
-      command: "SET_POWER",
-      params: { power: !currentState },
+      action: "toggle",
     });
   };
 
   const getStatusColor = () => {
-    switch (device?.status) {
-      case "ONLINE":
-        return styles.statusOnline;
-      case "OFFLINE":
-        return styles.statusOffline;
-      case "ERROR":
-        return styles.statusError;
-      default:
-        return styles.statusOffline;
-    }
+    return device?.status ? styles.statusOnline : styles.statusOffline;
   };
 
   if (isLoading) {
@@ -92,68 +68,17 @@ export const DeviceDetailScreen = () => {
     <ScrollView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.deviceName}>{device.name}</Text>
+        <Text style={styles.deviceName}>{device.deviceName}</Text>
         <View style={styles.headerInfo}>
           <Text style={styles.deviceType}>{device.deviceType}</Text>
           <Text style={[styles.statusText, getStatusColor()]}>
-            {device.status}
+            {device.status ? "Online" : "Offline"}
           </Text>
         </View>
       </View>
 
-      {/* Device State */}
+      {/* Device Info */}
       <View style={styles.content}>
-        <Text style={styles.sectionTitle}>Current State</Text>
-
-        {deviceState?.state && (
-          <View style={styles.card}>
-            {Object.entries(deviceState.state).map(([key, value], index) => (
-              <View
-                key={key}
-                style={[
-                  styles.stateRow,
-                  index < Object.entries(deviceState.state).length - 1 &&
-                    styles.stateRowBorder,
-                ]}
-              >
-                <Text style={styles.stateKey}>
-                  {key
-                    .replace(/_/g, " ")
-                    .replace(/\b\w/g, (l) => l.toUpperCase())}
-                </Text>
-                <Text style={styles.stateValue}>
-                  {typeof value === "boolean"
-                    ? value
-                      ? "On"
-                      : "Off"
-                    : String(value)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {/* Controls */}
-        {device.status === "ONLINE" && (
-          <View style={styles.controlsSection}>
-            <Text style={styles.sectionTitle}>Controls</Text>
-
-            {device.deviceType === "LIGHT" || device.deviceType === "SWITCH" ? (
-              <Button
-                title={deviceState?.state?.power ? "Turn Off" : "Turn On"}
-                onPress={handleToggle}
-                loading={commandMutation.isPending}
-                variant={deviceState?.state?.power ? "secondary" : "primary"}
-              />
-            ) : (
-              <Text style={styles.noControlsText}>
-                No controls available for this device type
-              </Text>
-            )}
-          </View>
-        )}
-
-        {/* Device Info */}
         <View style={styles.infoSection}>
           <Text style={styles.sectionTitle}>Device Information</Text>
           <View style={styles.card}>
@@ -165,14 +90,36 @@ export const DeviceDetailScreen = () => {
               <Text style={styles.infoLabel}>Type</Text>
               <Text style={styles.infoValue}>{device.deviceType}</Text>
             </View>
+            <View style={[styles.infoRow, styles.infoRowBorder]}>
+              <Text style={styles.infoLabel}>Home ID</Text>
+              <Text style={styles.infoValue}>{device.homeId}</Text>
+            </View>
+            <View style={[styles.infoRow, styles.infoRowBorder]}>
+              <Text style={styles.infoLabel}>Room ID</Text>
+              <Text style={styles.infoValue}>{device.roomId || "None"}</Text>
+            </View>
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Last Seen</Text>
               <Text style={styles.infoValue}>
-                {new Date(device.lastSeenAt).toLocaleString()}
+                {device.lastSeenAt
+                  ? new Date(device.lastSeenAt).toLocaleString()
+                  : "Never"}
               </Text>
             </View>
           </View>
         </View>
+
+        {/* Controls */}
+        {device.status && (
+          <View style={styles.controlsSection}>
+            <Text style={styles.sectionTitle}>Controls</Text>
+            <Button
+              title="Toggle Device"
+              onPress={handleToggle}
+              loading={commandMutation.isPending}
+            />
+          </View>
+        )}
       </View>
     </ScrollView>
   );

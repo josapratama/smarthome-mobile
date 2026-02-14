@@ -29,7 +29,7 @@ type HomeScreenProps = {
 export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const { isDark } = useThemeStore();
   const { user } = useAuthStore();
-  const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
+  const [selectedRoom, setSelectedRoom] = useState<number | null>(null);
 
   // Fetch devices
   const {
@@ -61,16 +61,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     : devices;
 
   // Calculate stats
-  const onlineDevices = devices.filter((d) => d.status === "online").length;
-  const activeDevices = devices.filter(
-    (d) => d.status === "online" && d.state?.on,
-  ).length;
+  const onlineDevices = devices.filter((d) => d.status === true).length;
+  const activeDevices = devices.filter((d) => d.status === true).length;
 
-  const handleDevicePress = (deviceId: string) => {
-    navigation.navigate("DeviceDetail", { deviceId: parseInt(deviceId) });
+  const handleDevicePress = (deviceId: number) => {
+    navigation.navigate("DeviceDetail", { deviceId });
   };
 
-  const handleRoomPress = (roomId: string) => {
+  const handleRoomPress = (roomId: number) => {
     setSelectedRoom(selectedRoom === roomId ? null : roomId);
   };
 
@@ -177,7 +175,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             {rooms.map((room) => {
               const roomDevices = devices.filter((d) => d.roomId === room.id);
               const activeCount = roomDevices.filter(
-                (d) => d.status === "online" && d.state?.on,
+                (d) => d.status === true,
               ).length;
               return (
                 <RoomCard
@@ -186,7 +184,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                   name={room.name}
                   deviceCount={roomDevices.length}
                   activeDevices={activeCount}
-                  icon={room.icon || "home"}
+                  icon="home"
                   onPress={() => handleRoomPress(room.id)}
                 />
               );
@@ -285,7 +283,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     >
       <FlatList
         data={filteredDevices}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
           <DeviceCard
             device={item}

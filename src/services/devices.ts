@@ -1,18 +1,18 @@
 import { api } from "./api";
 
 export interface Device {
-  id: string;
-  name: string;
-  type: string;
-  status: "online" | "offline";
-  state: any;
-  roomId: string | null;
-  room?: {
-    id: string;
-    name: string;
-  };
-  lastSeen: string;
-  createdAt: string;
+  id: number;
+  deviceName: string;
+  deviceType: string;
+  status: boolean;
+  roomId: number | null;
+  homeId: number;
+  mqttClientId: string | null;
+  deviceKey: string | null;
+  capabilities: any;
+  lastSeenAt: string | null;
+  updatedAt: string;
+  pairedByUserId: number;
 }
 
 export interface DeviceControl {
