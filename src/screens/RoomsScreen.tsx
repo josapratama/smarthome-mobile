@@ -24,8 +24,6 @@ export const RoomsScreen = () => {
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [formData, setFormData] = useState<CreateRoomDto>({
     name: "",
-    description: "",
-    icon: "home",
   });
 
   const { data: rooms = [], isLoading } = useQuery({
@@ -43,7 +41,7 @@ export const RoomsScreen = () => {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<CreateRoomDto> }) =>
+    mutationFn: ({ id, data }: { id: number; data: Partial<CreateRoomDto> }) =>
       roomsApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
@@ -60,7 +58,7 @@ export const RoomsScreen = () => {
   });
 
   const resetForm = () => {
-    setFormData({ name: "", description: "", icon: "home" });
+    setFormData({ name: "" });
     setEditingRoom(null);
   };
 
@@ -73,8 +71,6 @@ export const RoomsScreen = () => {
     setEditingRoom(room);
     setFormData({
       name: room.name,
-      description: room.description || "",
-      icon: room.icon || "home",
     });
     setModalVisible(true);
   };
@@ -111,7 +107,7 @@ export const RoomsScreen = () => {
     <Card style={styles.roomCard}>
       <View style={styles.roomHeader}>
         <View style={styles.roomInfo}>
-          <Icon name={item.icon || "home"} size={32} color="#3b82f6" />
+          <Icon name="home" size={32} color="#3b82f6" />
           <View style={styles.roomText}>
             <Text
               style={[
@@ -121,23 +117,13 @@ export const RoomsScreen = () => {
             >
               {item.name}
             </Text>
-            {item.description && (
-              <Text
-                style={[
-                  styles.roomDesc,
-                  { color: isDark ? "#9ca3af" : "#6b7280" },
-                ]}
-              >
-                {item.description}
-              </Text>
-            )}
             <Text
               style={[
-                styles.deviceCount,
+                styles.roomDate,
                 { color: isDark ? "#9ca3af" : "#6b7280" },
               ]}
             >
-              {item._count?.devices || 0} devices
+              Created: {new Date(item.createdAt).toLocaleDateString()}
             </Text>
           </View>
         </View>
@@ -182,7 +168,7 @@ export const RoomsScreen = () => {
     >
       <FlatList
         data={rooms}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         renderItem={renderRoom}
         contentContainerStyle={styles.list}
         ListEmptyComponent={
@@ -251,26 +237,6 @@ export const RoomsScreen = () => {
               onChangeText={(text) => setFormData({ ...formData, name: text })}
             />
 
-            <TextInput
-              style={[
-                styles.input,
-                styles.textArea,
-                {
-                  backgroundColor: isDark ? "#111827" : "#f9fafb",
-                  color: isDark ? "#f3f4f6" : "#111827",
-                  borderColor: isDark ? "#374151" : "#e5e7eb",
-                },
-              ]}
-              placeholder="Description (optional)"
-              placeholderTextColor={isDark ? "#6b7280" : "#9ca3af"}
-              value={formData.description}
-              onChangeText={(text) =>
-                setFormData({ ...formData, description: text })
-              }
-              multiline
-              numberOfLines={3}
-            />
-
             <View style={styles.modalActions}>
               <View style={{ flex: 1, marginRight: 8 }}>
                 <Button
@@ -333,6 +299,9 @@ const styles = StyleSheet.create({
   roomDesc: {
     fontSize: 14,
     marginBottom: 4,
+  },
+  roomDate: {
+    fontSize: 12,
   },
   deviceCount: {
     fontSize: 12,

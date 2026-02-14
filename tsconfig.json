@@ -32,7 +32,11 @@
     "node_modules",
     "babel.config.js",
     "metro.config.js",
+    "jest.config.js",
+    "react-native.config.js",
     "android",
-    "ios"
+    "ios",
+    "**/*.test.ts",
+    "**/*.test.tsx"
   ]
 }

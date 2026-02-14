@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { User, AuthState } from "@/types";
 import { storage, storageKeys } from "@/services/storage";
 import { api } from "@/services/api";
+import { roomsApi } from "@/services/rooms";
 
 interface AuthStore extends AuthState {
   login: (username: string, password: string) => Promise<void>;
@@ -62,6 +63,9 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       await storage.delete(storageKeys.REFRESH_TOKEN);
       await storage.delete(storageKeys.SESSION_ID);
       await storage.delete(storageKeys.USER);
+
+      // Clear rooms cache
+      roomsApi.clearCache();
 
       // Clear state
       set({

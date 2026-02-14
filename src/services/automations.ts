@@ -22,12 +22,12 @@ export interface CreateAutomationDto {
   actions: any[];
 }
 
+// TODO: Backend doesn't have automations endpoint yet
+// Return empty array for now
 export const automationsApi = {
   getAll: async (): Promise<Automation[]> => {
-    const response = await api.get("/automations");
-    return Array.isArray(response.data)
-      ? response.data
-      : response.data?.data || [];
+    // Mock data - backend endpoint not implemented yet
+    return [];
   },
 
   getById: async (id: string): Promise<Automation> => {

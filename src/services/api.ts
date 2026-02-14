@@ -1,8 +1,8 @@
 import axios, { AxiosInstance, AxiosError } from "axios";
 import { storage } from "./storage";
+import { API_BASE_URL, API_PREFIX } from "@env";
 
-const API_BASE_URL = "http://10.0.2.2:3000"; // Android emulator localhost
-const API_PREFIX = "/api/v1";
+console.log("🌐 API Configuration:", { API_BASE_URL, API_PREFIX });
 
 class ApiService {
   private client: AxiosInstance;

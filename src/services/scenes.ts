@@ -17,12 +17,12 @@ export interface CreateSceneDto {
   actions: any[];
 }
 
+// TODO: Backend doesn't have scenes endpoint yet
+// Return empty array for now
 export const scenesApi = {
   getAll: async (): Promise<Scene[]> => {
-    const response = await api.get("/scenes");
-    return Array.isArray(response.data)
-      ? response.data
-      : response.data?.data || [];
+    // Mock data - backend endpoint not implemented yet
+    return [];
   },
 
   getById: async (id: string): Promise<Scene> => {
