@@ -1,45 +1,78 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
+import React, {useEffect, useRef} from 'react';
+import "./src/global.css";
+import {StatusBar, View} from 'react-native';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {AppNavigator} from '@/navigation/AppNavigator';
+import {useThemeStore} from '@/store/themeStore';
+import {useAuthStore} from '@/store/authStore';
+import {setLogoutCallback} from '@/store/authStore';
 import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+  registerFCMToken,
+  setupForegroundHandler,
+  setupBackgroundHandler,
+} from '@/services/pushNotification';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
-
-  return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
-}
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 5 * 60 * 1000,
+    },
   },
 });
+
+setLogoutCallback(() => {
+  queryClient.clear();
+});
+
+// Setup background handler di level module (luar komponen)
+setupBackgroundHandler();
+
+const App = () => {
+  const {isDark} = useThemeStore();
+  const initAuth = useAuthStore(state => state.init);
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const navigationRef = useRef<any>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    initAuth();
+  }, [initAuth]);
+
+  // Setup FCM saat user login, cleanup saat logout
+  useEffect(() => {
+    if (!isAuthenticated) {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+      return;
+    }
+
+    // Register token ke backend
+    registerFCMToken();
+
+    // Setup foreground handler
+    cleanupRef.current = setupForegroundHandler();
+
+    return () => {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+    };
+  }, [isAuthenticated]);
+
+  return (
+    <GestureHandlerRootView style={{flex: 1}}>
+      <View style={{flex: 1}}>
+        <QueryClientProvider client={queryClient}>
+          <StatusBar
+            barStyle={isDark ? 'light-content' : 'dark-content'}
+            backgroundColor={isDark ? '#111827' : '#ffffff'}
+          />
+          <AppNavigator navigationRef={navigationRef} />
+        </QueryClientProvider>
+      </View>
+    </GestureHandlerRootView>
+  );
+};
 
 export default App;

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "699858634376",
+    "project_id": "smarthome-d0b61",
+    "storage_bucket": "smarthome-d0b61.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:699858634376:android:1871bc09ef230abc4e813d",
+        "android_client_info": {
+          "package_name": "com.smarthomemobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "699858634376-i3rmov90p13j95dcj6pd7vmv3saifo3r.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.smarthomemobile",
+            "certificate_hash": "0a4f26ff3f4e9c723bc8d0e58b85ef4f01f3c209"
+          }
+        },
+        {
+          "client_id": "699858634376-tk14o7pibf1lp1pdo2j9036au5u40squ.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAAVAdYIlwvKAzZHM_QHvlsYPpVIHEAX38"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "699858634376-tk14o7pibf1lp1pdo2j9036au5u40squ.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
