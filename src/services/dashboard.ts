@@ -1,4 +1,19 @@
-import {api} from './api';
+import { api } from './api';
+
+export type SensorReadingSummary = {
+  metric: string;
+  valueNum: number | null;
+  unit: string | null;
+  timestamp: string;
+};
+
+export type DeviceSummary = {
+  id: number;
+  deviceName: string;
+  deviceType: string;
+  status: boolean;
+  sensorReadings: SensorReadingSummary[];
+};
 
 export type HomeSummary = {
   id: number;
@@ -9,6 +24,7 @@ export type HomeSummary = {
   devicesOnline: number;
   devicesOffline: number;
   openAlarms: number;
+  devices?: DeviceSummary[];
 };
 
 export type DashboardData = {
@@ -18,7 +34,7 @@ export type DashboardData = {
 };
 
 export type HomeOverview = {
-  home: {id: number; name: string; city: string | null; updatedAt: string};
+  home: { id: number; name: string; city: string | null; updatedAt: string };
   devices: {
     total: number;
     online: number;
@@ -46,17 +62,17 @@ export type HomeOverview = {
       triggeredAt: string;
     }[];
   };
-  ota: {activeJobs: number; latestJobs: any[]};
+  ota: { activeJobs: number; latestJobs: any[] };
 };
 
 export const dashboardApi = {
   getSummary: async (): Promise<DashboardData> => {
-    const res = await api.get<{data: DashboardData}>('/dashboard');
+    const res = await api.get<{ data: DashboardData }>('/dashboard');
     return res.data;
   },
 
   getHomeOverview: async (homeId: number): Promise<HomeOverview> => {
-    const res = await api.get<{data: HomeOverview}>(
+    const res = await api.get<{ data: HomeOverview }>(
       `/homes/${homeId}/overview`,
     );
     return res.data;
