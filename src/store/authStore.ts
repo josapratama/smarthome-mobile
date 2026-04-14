@@ -1,10 +1,10 @@
-import {create} from 'zustand';
-import {User, AuthState} from '@/types';
-import {storage, storageKeys} from '@/services/storage';
-import {api} from '@/services/api';
-import {roomsApi} from '@/services/rooms';
-import {GoogleSignin} from '@react-native-google-signin/google-signin';
-import {useThemeStore} from '@/store/themeStore';
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { User, AuthState } from '@/types';
+import { mmkv, storageKeys } from '@/services/storage';
+import { api, setTokenUpdateListener } from '@/services/api';
+import { roomsApi } from '@/services/rooms';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 // Callback untuk clear React Query cache saat logout
 // Di-set dari App.tsx setelah QueryClient dibuat
@@ -13,8 +13,14 @@ export const setLogoutCallback = (fn: () => void) => {
   _onLogout = fn;
 };
 
-interface AuthStore extends AuthState {
+// Listener untuk update store saat api.ts melakukan refresh token otomatis
+setTokenUpdateListener((accessToken, refreshToken) => {
+  useAuthStore.getState().setTokens(accessToken, refreshToken);
+});
+
+interface AuthActions {
   isInitializing: boolean;
+  setInitializing: (val: boolean) => void;
   // Saat Google login user baru, credentials disimpan tapi isAuthenticated belum true
   // sampai user selesai/skip setup profil
   pendingGoogleSetup: {
@@ -24,184 +30,173 @@ interface AuthStore extends AuthState {
     googleName: string | null;
     suggestedUsername: string;
   } | null;
+  setTokens: (accessToken: string, refreshToken: string) => void;
   login: (username: string, password: string) => Promise<void>;
-  loginWithGoogle: (idToken: string) => Promise<{isNewUser: boolean}>;
+  loginWithGoogle: (idToken: string) => Promise<{ isNewUser: boolean }>;
   completePendingSetup: () => void;
   logout: () => Promise<void>;
-  loadUser: () => void;
   setUser: (user: User | null) => void;
-  init: () => void;
 }
 
-export const useAuthStore = create<AuthStore>((set, get) => ({
-  user: null,
-  accessToken: null,
-  refreshToken: null,
-  isAuthenticated: false,
-  isInitializing: true,
-  pendingGoogleSetup: null,
+export const useAuthStore = create<AuthState & AuthActions>()(
+  persist(
+    set => ({
+      user: null,
+      accessToken: null,
+      refreshToken: null,
+      isAuthenticated: false,
+      isInitializing: true,
+      pendingGoogleSetup: null,
 
-  init: async () => {
-    set({isInitializing: true});
-    await storage.init();
+      setInitializing: (val: boolean) => set({ isInitializing: val }),
 
-    // Muat tema segera setelah storage siap — cegah flash putih
-    await useThemeStore.getState().loadTheme();
+      setTokens: (accessToken, refreshToken) =>
+        set({ accessToken, refreshToken }),
 
-    await get().loadUser();
-    set({isInitializing: false});
-  },
+      loginWithGoogle: async (idToken: string) => {
+        try {
+          const response = await api.post<{
+            data: {
+              accessToken: string;
+              refreshToken: string;
+              sessionId: number;
+              isNewUser: boolean;
+              user: User;
+            };
+          }>('/auth/google/mobile', { idToken });
+          const { accessToken, refreshToken, sessionId, user, isNewUser } =
+            response.data;
 
-  loginWithGoogle: async (idToken: string) => {
-    try {
-      const response = await api.post<{
-        data: {
-          accessToken: string;
-          refreshToken: string;
-          sessionId: number;
-          isNewUser: boolean;
-          user: User;
-        };
-      }>('/auth/google/mobile', {idToken});
-      const {accessToken, refreshToken, sessionId, user, isNewUser} =
-        response.data;
+          mmkv.set(storageKeys.SESSION_ID, sessionId);
+          mmkv.set(storageKeys.ACCESS_TOKEN, accessToken);
+          mmkv.set(storageKeys.REFRESH_TOKEN, refreshToken);
 
-      await storage.set(storageKeys.ACCESS_TOKEN, accessToken);
-      await storage.set(storageKeys.REFRESH_TOKEN, refreshToken);
-      await storage.set(storageKeys.SESSION_ID, sessionId);
-      await storage.set(storageKeys.USER, JSON.stringify(user));
+          if (isNewUser) {
+            // Tahan redirect — simpan pending setup, isAuthenticated tetap false
+            const emailPrefix = user.email?.split('@')[0] ?? '';
+            set({
+              user,
+              accessToken,
+              refreshToken,
+              isAuthenticated: false, // belum redirect
+              pendingGoogleSetup: {
+                user,
+                accessToken,
+                refreshToken,
+                googleName: (user as any).googleName ?? null,
+                suggestedUsername: emailPrefix,
+              },
+            });
+          } else {
+            // User lama — langsung authenticated
+            set({
+              user,
+              accessToken,
+              refreshToken,
+              isAuthenticated: true,
+              pendingGoogleSetup: null,
+            });
+          }
 
-      if (isNewUser) {
-        // Tahan redirect — simpan pending setup, isAuthenticated tetap false
-        const emailPrefix = user.email?.split('@')[0] ?? '';
-        set({
-          user,
-          accessToken,
-          refreshToken,
-          isAuthenticated: false, // belum redirect
-          pendingGoogleSetup: {
+          return { isNewUser };
+        } catch (error) {
+          console.error('Google login error:', error);
+          throw error;
+        }
+      },
+
+      // Dipanggil setelah user selesai/skip setup profil
+      completePendingSetup: () => {
+        set(() => ({
+          isAuthenticated: true,
+          pendingGoogleSetup: null,
+        }));
+      },
+
+      login: async (username: string, password: string) => {
+        try {
+          const response = await api.post<{
+            data: {
+              accessToken: string;
+              refreshToken: string;
+              sessionId: number;
+              user: User;
+            };
+          }>('/login', { username, password });
+          const { accessToken, refreshToken, sessionId, user } = response.data;
+
+          // Save session_id manually as it's not in the persisted state
+          mmkv.set(storageKeys.SESSION_ID, sessionId);
+          mmkv.set(storageKeys.ACCESS_TOKEN, accessToken);
+          mmkv.set(storageKeys.REFRESH_TOKEN, refreshToken);
+
+          // Update state
+          set({
             user,
             accessToken,
             refreshToken,
-            googleName: (user as any).googleName ?? null,
-            suggestedUsername: emailPrefix,
-          },
-        });
-      } else {
-        // User lama — langsung authenticated
-        set({
-          user,
-          accessToken,
-          refreshToken,
-          isAuthenticated: true,
-          pendingGoogleSetup: null,
-        });
-      }
+            isAuthenticated: true,
+          });
+        } catch (error) {
+          console.error('Login error:', error);
+          throw error;
+        }
+      },
 
-      return {isNewUser};
-    } catch (error) {
-      console.error('Google login error:', error);
-      throw error;
-    }
-  },
+      logout: async () => {
+        try {
+          const sessionId = mmkv.getNumber(storageKeys.SESSION_ID);
+          if (sessionId) {
+            await api.post(`/logout`, { sessionId });
+          }
+        } catch (error) {
+          console.error('Logout error:', error);
+        } finally {
+          // Sign out dari Google agar tidak auto-login akun yang sama
+          try {
+            await GoogleSignin.signOut();
+          } catch {}
 
-  // Dipanggil setelah user selesai/skip setup profil
-  completePendingSetup: () => {
-    set(() => ({
-      isAuthenticated: true,
-      pendingGoogleSetup: null,
-    }));
-  },
+          // Clear session_id and tokens
+          mmkv.remove(storageKeys.SESSION_ID);
+          mmkv.remove(storageKeys.ACCESS_TOKEN);
+          mmkv.remove(storageKeys.REFRESH_TOKEN);
 
-  login: async (username: string, password: string) => {
-    try {
-      const response = await api.post<{
-        data: {
-          accessToken: string;
-          refreshToken: string;
-          sessionId: number;
-          user: User;
-        };
-      }>('/login', {username, password});
-      const {accessToken, refreshToken, sessionId, user} = response.data;
+          // Clear rooms cache
+          roomsApi.clearCache();
 
-      // Save to storage
-      await storage.set(storageKeys.ACCESS_TOKEN, accessToken);
-      await storage.set(storageKeys.REFRESH_TOKEN, refreshToken);
-      await storage.set(storageKeys.SESSION_ID, sessionId);
-      await storage.set(storageKeys.USER, JSON.stringify(user));
+          // Clear React Query cache
+          _onLogout?.();
 
-      // Update state
-      set({
-        user,
-        accessToken,
-        refreshToken,
-        isAuthenticated: true,
-      });
-    } catch (error) {
-      console.error('Login error:', error);
-      throw error;
-    }
-  },
+          // Clear state
+          set({
+            user: null,
+            accessToken: null,
+            refreshToken: null,
+            isAuthenticated: false,
+            pendingGoogleSetup: null,
+          });
+        }
+      },
 
-  logout: async () => {
-    try {
-      const sessionId = await storage.getNumberAsync(storageKeys.SESSION_ID);
-      if (sessionId) {
-        await api.post(`/logout`, {sessionId});
-      }
-    } catch (error) {
-      console.error('Logout error:', error);
-    } finally {
-      // Sign out dari Google agar tidak auto-login akun yang sama
-      try {
-        await GoogleSignin.signOut();
-      } catch {}
-
-      // Clear storage
-      await storage.delete(storageKeys.ACCESS_TOKEN);
-      await storage.delete(storageKeys.REFRESH_TOKEN);
-      await storage.delete(storageKeys.SESSION_ID);
-      await storage.delete(storageKeys.USER);
-
-      // Clear rooms cache
-      roomsApi.clearCache();
-
-      // Clear React Query cache
-      _onLogout?.();
-
-      // Clear state
-      set({
-        user: null,
-        accessToken: null,
-        refreshToken: null,
-        isAuthenticated: false,
-      });
-    }
-  },
-
-  loadUser: async () => {
-    const userStr = await storage.getStringAsync(storageKeys.USER);
-    const accessToken = await storage.getStringAsync(storageKeys.ACCESS_TOKEN);
-    const refreshToken = await storage.getStringAsync(
-      storageKeys.REFRESH_TOKEN,
-    );
-
-    if (userStr && accessToken) {
-      const user = JSON.parse(userStr);
-      set({
-        user,
-        accessToken,
-        refreshToken,
-        isAuthenticated: true,
-      });
-    }
-  },
-
-  setUser: async (user: User | null) => {
-    set({user});
-    if (user) {
-      await storage.set(storageKeys.USER, JSON.stringify(user));
-    }
-  },
-}));
+      setUser: (user: User | null) => {
+        set({ user });
+      },
+    }),
+    {
+      name: 'auth-storage',
+      storage: createJSONStorage(() => ({
+        getItem: name => mmkv.getString(name) ?? null,
+        setItem: (name, value) => mmkv.set(name, value),
+        removeItem: name => mmkv.remove(name),
+      })),
+      // Hanya simpan field-field ini di storage
+      partialize: state => ({
+        user: state.user,
+        accessToken: state.accessToken,
+        refreshToken: state.refreshToken,
+        isAuthenticated: state.isAuthenticated,
+      }),
+    },
+  ),
+);

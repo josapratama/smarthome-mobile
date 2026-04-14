@@ -1,7 +1,8 @@
-import {storage, storageKeys} from './storage';
-import {API_BASE_URL, API_PREFIX} from '@env';
+import { storage, storageKeys } from './storage';
+import { API_BASE_URL, API_PREFIX } from '@env';
 
 const BASE_URL = `${API_BASE_URL}${API_PREFIX}`;
+console.log('[API] BASE_URL:', BASE_URL);
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -15,20 +16,39 @@ export interface RequestOptions {
 
 // ─── Token helpers ────────────────────────────────────────────────────────────
 
-const getAccessToken = () => storage.getString(storageKeys.ACCESS_TOKEN);
-const getRefreshToken = () => storage.getString('refresh_token');
-const getSessionId = () => storage.getNumber('session_id');
+const getAccessToken = () => {
+  const key = storageKeys.ACCESS_TOKEN;
+  const token = storage.getString(key);
+  console.log(
+    `[API] getAccessToken: key="${key}", token=${token ? 'EXISTS' : 'MISSING'}`,
+  );
+  return token;
+};
+const getRefreshToken = () => storage.getString(storageKeys.REFRESH_TOKEN);
+const getSessionId = () => storage.getNumber(storageKeys.SESSION_ID);
+
+let _onTokenUpdate:
+  | ((accessToken: string, refreshToken: string) => void)
+  | null = null;
+export const setTokenUpdateListener = (
+  fn: (acc: string, ref: string) => void,
+) => {
+  _onTokenUpdate = fn;
+};
 
 const saveTokens = (accessToken: string, refreshToken: string) => {
-  storage.set('access_token', accessToken);
-  storage.set('refresh_token', refreshToken);
+  console.log('[API] saveTokens: updating individual keys');
+  storage.set(storageKeys.ACCESS_TOKEN, accessToken);
+  storage.set(storageKeys.REFRESH_TOKEN, refreshToken);
+  _onTokenUpdate?.(accessToken, refreshToken);
 };
 
 const clearTokens = () => {
-  storage.delete('access_token');
-  storage.delete('refresh_token');
-  storage.delete('session_id');
-  storage.delete('user');
+  console.log('[API] clearTokens: removing all auth data');
+  storage.delete(storageKeys.ACCESS_TOKEN);
+  storage.delete(storageKeys.REFRESH_TOKEN);
+  storage.delete(storageKeys.SESSION_ID);
+  storage.delete('auth-storage');
 };
 
 // ─── Refresh logic ────────────────────────────────────────────────────────────
@@ -46,14 +66,15 @@ const tryRefresh = (): Promise<string | null> => {
 
       const res = await fetch(`${BASE_URL}/refresh`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({sessionId, refreshToken}),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, refreshToken }),
       });
 
       if (!res.ok) throw new Error('Refresh failed');
       const json = await res.json();
-      saveTokens(json.data.accessToken, json.data.refreshToken);
-      return json.data.accessToken as string;
+      const { accessToken: newAccess, refreshToken: newRefresh } = json.data;
+      saveTokens(newAccess, newRefresh);
+      return newAccess as string;
     } catch {
       clearTokens();
       return null;
@@ -73,38 +94,55 @@ async function request<T = any>(
   body?: any,
   opts?: RequestOptions,
 ): Promise<T> {
-  // Build URL with query params
   let url = `${BASE_URL}${path}`;
+  console.log(`[API] request: ${method} ${path}`);
+
   if (opts?.params) {
-    const qs = Object.entries(opts.params)
-      .filter(([, v]) => v !== undefined && v !== null)
-      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-      .join('&');
+    const searchParams = new URLSearchParams();
+    Object.entries(opts.params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) {
+        searchParams.append(k, String(v));
+      }
+    });
+    const qs = searchParams.toString();
     if (qs) url += `?${qs}`;
   }
 
-  const token = getAccessToken();
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...opts?.headers,
-    ...(token ? {Authorization: `Bearer ${token}`} : {}),
+  const getHeaders = (token?: string | null) => {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...opts?.headers,
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    return headers;
   };
 
+  const initialToken = getAccessToken();
   const init: RequestInit = {
     method,
-    headers,
+    headers: getHeaders(initialToken),
     signal: opts?.signal,
-    ...(body !== undefined ? {body: JSON.stringify(body)} : {}),
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   };
 
   let res = await fetch(url, init);
+  console.log(`[API] response: ${res.status} for ${path}`);
 
   // Auto-refresh on 401
   if (res.status === 401) {
+    console.log('[API] 401 detected, attempting refresh...');
     const newToken = await tryRefresh();
     if (newToken) {
-      headers.Authorization = `Bearer ${newToken}`;
-      res = await fetch(url, {...init, headers});
+      console.log('[API] Refresh successful, retrying request...');
+      res = await fetch(url, {
+        ...init,
+        headers: getHeaders(newToken),
+      });
+      console.log(`[API] retry response: ${res.status} for ${path}`);
+    } else {
+      console.log('[API] Refresh failed or token not found');
     }
   }
 
@@ -113,7 +151,9 @@ async function request<T = any>(
     try {
       const errJson = await res.json();
       errMsg = errJson?.error ?? errJson?.message ?? errMsg;
-    } catch {}
+    } catch {
+      // res.json() failed or wasn't JSON
+    }
     throw new Error(errMsg);
   }
 

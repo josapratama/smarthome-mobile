@@ -1,100 +1,56 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createMMKV } from 'react-native-mmkv';
 
-// In-memory cache for synchronous access in interceptors
-const memoryCache: Record<string, string> = {};
+export const mmkv = createMMKV({
+  id: 'my-app-storage',
+  encryptionKey: 'some-encryption-key', // Optional: tambahkan jika butuh enkripsi
+});
 
-// Simple wrapper for AsyncStorage to match MMKV-like API
+/**
+ * Storage wrapper yang kompatibel dengan API lama (AsyncStorage)
+ * namun menggunakan MMKV di baliknya untuk performa maksimal.
+ */
 export const storage = {
-  set: async (key: string, value: string | number | boolean) => {
-    try {
-      const stringValue = String(value);
-      await AsyncStorage.setItem(key, stringValue);
-      // Update memory cache for sync access
-      memoryCache[key] = stringValue;
-    } catch (error) {
-      console.error(`Error setting ${key}:`, error);
-    }
+  set: (key: string, value: string | number | boolean) => {
+    mmkv.set(key, value);
   },
 
   getString: (key: string): string | undefined => {
-    // Return from memory cache for synchronous access
-    return memoryCache[key];
+    return mmkv.getString(key);
   },
 
   getNumber: (key: string): number | undefined => {
-    const value = memoryCache[key];
-    return value ? Number(value) : undefined;
+    return mmkv.getNumber(key);
   },
 
   getBoolean: (key: string): boolean | undefined => {
-    const value = memoryCache[key];
-    return value === 'true';
+    return mmkv.getBoolean(key);
   },
 
-  delete: async (key: string) => {
-    try {
-      await AsyncStorage.removeItem(key);
-      // Remove from memory cache
-      delete memoryCache[key];
-    } catch (error) {
-      console.error(`Error deleting ${key}:`, error);
-    }
+  delete: (key: string) => {
+    mmkv.remove(key);
   },
 
-  // Async versions for proper usage
+  // Versi Async untuk kompatibilitas ke belakang (sekarang langsung sync)
   getStringAsync: async (key: string): Promise<string | null> => {
-    try {
-      const value = await AsyncStorage.getItem(key);
-      // Update memory cache
-      if (value !== null) {
-        memoryCache[key] = value;
-      }
-      return value;
-    } catch (error) {
-      console.error(`Error getting ${key}:`, error);
-      return null;
-    }
+    return mmkv.getString(key) ?? null;
   },
 
   getNumberAsync: async (key: string): Promise<number | null> => {
-    try {
-      const value = await AsyncStorage.getItem(key);
-      if (value !== null) {
-        memoryCache[key] = value;
-      }
-      return value ? Number(value) : null;
-    } catch (error) {
-      console.error(`Error getting ${key}:`, error);
-      return null;
-    }
+    return mmkv.getNumber(key) ?? null;
   },
 
   getBooleanAsync: async (key: string): Promise<boolean | null> => {
-    try {
-      const value = await AsyncStorage.getItem(key);
-      if (value !== null) {
-        memoryCache[key] = value;
-      }
-      return value === 'true';
-    } catch (error) {
-      console.error(`Error getting ${key}:`, error);
-      return null;
-    }
+    return mmkv.getBoolean(key) ?? null;
   },
 
-  // Initialize memory cache from AsyncStorage
+  // MMKV sudah sync, jadi init tidak perlu melakukan apa-apa
   init: async () => {
-    try {
-      const keys = Object.values(storageKeys);
-      const values = await (AsyncStorage as any).multiGet(keys);
-      values.forEach(([key, value]: [string, string | null]) => {
-        if (value !== null) {
-          memoryCache[key] = value;
-        }
-      });
-    } catch (error) {
-      console.error('Error initializing storage cache:', error);
-    }
+    console.log('[Storage] MMKV Initialized');
+    return Promise.resolve();
+  },
+
+  clearAll: () => {
+    mmkv.clearAll();
   },
 };
 

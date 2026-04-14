@@ -1,17 +1,17 @@
-import React, {useEffect, useRef} from 'react';
-import "./src/global.css";
-import {StatusBar, View} from 'react-native';
-import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {AppNavigator} from '@/navigation/AppNavigator';
-import {useThemeStore} from '@/store/themeStore';
-import {useAuthStore} from '@/store/authStore';
-import {setLogoutCallback} from '@/store/authStore';
+import React, { useEffect, useRef } from 'react';
+import './src/global.css';
+import { StatusBar, View } from 'react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AppNavigator } from '@/navigation/AppNavigator';
+import { useThemeStore } from '@/store/themeStore';
+import { useAuthStore } from '@/store/authStore';
+import { setLogoutCallback } from '@/store/authStore';
 import {
   registerFCMToken,
   setupForegroundHandler,
   setupBackgroundHandler,
 } from '@/services/pushNotification';
-import {GestureHandlerRootView} from 'react-native-gesture-handler';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,15 +30,17 @@ setLogoutCallback(() => {
 setupBackgroundHandler();
 
 const App = () => {
-  const {isDark} = useThemeStore();
-  const initAuth = useAuthStore(state => state.init);
+  const { isDark } = useThemeStore();
+  const setInitializing = useAuthStore(state => state.setInitializing);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
   const navigationRef = useRef<any>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    initAuth();
-  }, [initAuth]);
+    // Dengan persist middleware, data sudah otomatis ter-load secara sinkron (atau hampir sinkron)
+    // Kita set initializing false setelah render pertama
+    setInitializing(false);
+  }, [setInitializing]);
 
   // Setup FCM saat user login, cleanup saat logout
   useEffect(() => {
@@ -61,8 +63,8 @@ const App = () => {
   }, [isAuthenticated]);
 
   return (
-    <GestureHandlerRootView style={{flex: 1}}>
-      <View style={{flex: 1}}>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         <QueryClientProvider client={queryClient}>
           <StatusBar
             barStyle={isDark ? 'light-content' : 'dark-content'}

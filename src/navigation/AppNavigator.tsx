@@ -57,6 +57,14 @@ export const AppNavigator = ({navigationRef}: Props) => {
     },
   };
 
+  const commonScreenOptions = {
+    headerShown: true,
+    headerStyle: {backgroundColor: colors.card},
+    headerTintColor: colors.text,
+    headerTitleStyle: {fontWeight: '700' as const},
+    headerShadowVisible: false, // Modern flat look
+  };
+
   return (
     <NavigationContainer theme={navTheme} ref={navigationRef}>
       <Stack.Navigator screenOptions={{headerShown: false}}>
@@ -77,133 +85,96 @@ export const AppNavigator = ({navigationRef}: Props) => {
               name="DeviceDetail"
               component={DeviceDetailScreen}
               options={{
-                headerShown: true,
+                ...commonScreenOptions,
                 title: 'Detail Perangkat',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               }}
             />
             <Stack.Screen
               name="NotificationDetail"
               component={NotificationDetailScreen}
               options={{
-                headerShown: true,
+                ...commonScreenOptions,
                 title: 'Detail Alarm',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               }}
             />
             <Stack.Screen
               name="DirectChat"
               component={DirectChatScreen}
               options={({route}: any) => ({
-                headerShown: true,
+                ...commonScreenOptions,
                 title: route.params?.recipientName ?? 'Pesan',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               })}
             />
             <Stack.Screen
               name="HomeChat"
               component={HomeChatScreen}
               options={({route}: any) => ({
-                headerShown: true,
+                ...commonScreenOptions,
                 title: route.params?.homeName ?? 'Chat Rumah',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               })}
             />
-            {/* ── Screens moved from Hidden Tabs ────────────────────────── */}
             <Stack.Screen
               name="Notifications"
               component={NotificationsScreen}
               options={{
-                headerShown: true,
+                ...commonScreenOptions,
                 title: 'Notifikasi',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               }}
             />
             <Stack.Screen
               name="Automations"
               component={AutomationsScreen}
               options={{
-                headerShown: true,
+                ...commonScreenOptions,
                 title: 'Otomasi AI',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               }}
             />
             <Stack.Screen
               name="FAQ"
               component={FAQScreen}
               options={{
-                headerShown: true,
+                ...commonScreenOptions,
                 title: 'FAQ',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               }}
             />
             <Stack.Screen
               name="Chat"
               component={ChatScreen}
               options={{
-                headerShown: true,
+                ...commonScreenOptions,
                 title: 'Bantuan AI',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               }}
             />
             <Stack.Screen
               name="AppInfo"
               component={AppInfoScreen}
               options={{
-                headerShown: true,
+                ...commonScreenOptions,
                 title: 'Info Aplikasi',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               }}
             />
             <Stack.Screen
               name="Settings"
               component={SettingsScreen}
               options={{
-                headerShown: true,
+                ...commonScreenOptions,
                 title: 'Pengaturan',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               }}
             />
             <Stack.Screen
               name="HomeDetail"
               component={HomeDetailScreen}
               options={({route}: any) => ({
-                headerShown: true,
+                ...commonScreenOptions,
                 title: route.params?.homeName ?? 'Detail Rumah',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               })}
             />
             <Stack.Screen
               name="RoomDetail"
               component={RoomDetailScreen}
               options={({route}: any) => ({
-                headerShown: true,
+                ...commonScreenOptions,
                 title: route.params?.roomName ?? 'Detail Ruangan',
-                headerStyle: {backgroundColor: colors.card},
-                headerTintColor: colors.text,
-                headerTitleStyle: {fontWeight: '700'},
               })}
             />
           </>
