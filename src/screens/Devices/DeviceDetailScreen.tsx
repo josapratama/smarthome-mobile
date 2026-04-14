@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -11,14 +11,15 @@ import {
   TextInput,
   Modal,
 } from 'react-native';
-import {useRoute, useNavigation} from '@react-navigation/native';
-import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
+import { useRoute, useNavigation } from '@react-navigation/native';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {useAppColors} from '@/theme';
-import {devicesApi} from '@/services/devices';
-import {roomsApi} from '@/services/rooms';
-import {ChannelControl} from './components/ChannelControl';
-import {DEVICE_TYPE_CONFIG, formatLastSeen} from './devices.utils';
+import { useAppColors } from '@/theme';
+import { devicesApi, SensorReading } from '@/services/devices';
+import { roomsApi } from '@/services/rooms';
+import { ChannelControl } from './components/ChannelControl';
+import { EnergyReadingsCard } from './components/EnergyReadingsCard';
+import { DEVICE_TYPE_CONFIG, formatLastSeen } from './devices.utils';
 
 export const DeviceDetailScreen = () => {
   const colors = useAppColors();
@@ -42,6 +43,8 @@ export const DeviceDetailScreen = () => {
     retry: false,
   });
 
+  const isEnergyMonitor = device?.deviceType === 'ENERGY_MONITOR';
+
   const {
     data: channels = [],
     isLoading: channelsLoading,
@@ -49,11 +52,16 @@ export const DeviceDetailScreen = () => {
   } = useQuery({
     queryKey: ['channels', deviceId],
     queryFn: () => devicesApi.getChannels(deviceId),
-    enabled: !!deviceId,
+    enabled: !!deviceId && !isEnergyMonitor,
     retry: false,
   });
 
-  const {data: rooms = []} = useQuery({
+  // For ENERGY_MONITOR: use sensor readings from device detail
+  const sensorReadings: SensorReading[] = isEnergyMonitor
+    ? device?.sensorReadings ?? []
+    : [];
+
+  const { data: rooms = [] } = useQuery({
     queryKey: ['rooms'],
     queryFn: roomsApi.getAll,
     retry: false,
@@ -61,21 +69,21 @@ export const DeviceDetailScreen = () => {
   });
 
   const controlMutation = useMutation({
-    mutationFn: ({channelId, state}: {channelId: number; state: boolean}) =>
-      devicesApi.setChannelState(channelId, {state}),
+    mutationFn: ({ channelId, state }: { channelId: number; state: boolean }) =>
+      devicesApi.setChannelState(channelId, { state }),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['channels', deviceId]});
-      queryClient.invalidateQueries({queryKey: ['devices']});
+      queryClient.invalidateQueries({ queryKey: ['channels', deviceId] });
+      queryClient.invalidateQueries({ queryKey: ['devices'] });
     },
     onError: () => Alert.alert('Error', 'Gagal mengontrol perangkat'),
   });
 
   const renameMutation = useMutation({
     mutationFn: (name: string) =>
-      devicesApi.update(deviceId, {deviceName: name}),
+      devicesApi.update(deviceId, { deviceName: name }),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['device', deviceId]});
-      queryClient.invalidateQueries({queryKey: ['devices']});
+      queryClient.invalidateQueries({ queryKey: ['device', deviceId] });
+      queryClient.invalidateQueries({ queryKey: ['devices'] });
       setShowRename(false);
     },
     onError: () => Alert.alert('Error', 'Gagal mengubah nama perangkat'),
@@ -83,10 +91,10 @@ export const DeviceDetailScreen = () => {
 
   const moveRoomMutation = useMutation({
     mutationFn: (roomId: number | null) =>
-      devicesApi.update(deviceId, {roomId}),
+      devicesApi.update(deviceId, { roomId }),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['device', deviceId]});
-      queryClient.invalidateQueries({queryKey: ['devices']});
+      queryClient.invalidateQueries({ queryKey: ['device', deviceId] });
+      queryClient.invalidateQueries({ queryKey: ['devices'] });
       setShowRoomPicker(false);
     },
     onError: () => Alert.alert('Error', 'Gagal memindahkan perangkat'),
@@ -95,7 +103,7 @@ export const DeviceDetailScreen = () => {
   const deleteMutation = useMutation({
     mutationFn: () => devicesApi.delete(deviceId),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['devices']});
+      queryClient.invalidateQueries({ queryKey: ['devices'] });
       navigation.goBack();
     },
     onError: () => Alert.alert('Error', 'Gagal menghapus perangkat'),
@@ -111,7 +119,7 @@ export const DeviceDetailScreen = () => {
       'Hapus Perangkat',
       `Hapus "${device?.deviceName}"? Perangkat tidak akan bisa mengirim data lagi.`,
       [
-        {text: 'Batal', style: 'cancel'},
+        { text: 'Batal', style: 'cancel' },
         {
           text: 'Hapus',
           style: 'destructive',
@@ -123,7 +131,7 @@ export const DeviceDetailScreen = () => {
 
   if (deviceLoading) {
     return (
-      <View style={[styles.center, {backgroundColor: colors.background}]}>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -131,9 +139,9 @@ export const DeviceDetailScreen = () => {
 
   if (!device) {
     return (
-      <View style={[styles.center, {backgroundColor: colors.background}]}>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
         <Icon name="alert-circle" size={48} color={colors.textMuted} />
-        <Text style={[styles.emptyText, {color: colors.textSecondary}]}>
+        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
           Perangkat tidak ditemukan
         </Text>
       </View>
@@ -152,7 +160,7 @@ export const DeviceDetailScreen = () => {
   return (
     <>
       <ScrollView
-        style={[styles.container, {backgroundColor: colors.background}]}
+        style={[styles.container, { backgroundColor: colors.background }]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -163,7 +171,8 @@ export const DeviceDetailScreen = () => {
             }}
             tintColor={colors.primary}
           />
-        }>
+        }
+      >
         {/* Hero */}
         <View
           style={[
@@ -172,14 +181,17 @@ export const DeviceDetailScreen = () => {
               backgroundColor: colors.card,
               borderBottomColor: colors.cardBorder,
             },
-          ]}>
-          <View style={[styles.heroIcon, {backgroundColor: `${cfg.color}15`}]}>
+          ]}
+        >
+          <View
+            style={[styles.heroIcon, { backgroundColor: `${cfg.color}15` }]}
+          >
             <Icon name={cfg.icon} size={40} color={cfg.color} />
           </View>
-          <Text style={[styles.heroName, {color: colors.text}]}>
+          <Text style={[styles.heroName, { color: colors.text }]}>
             {device.deviceName}
           </Text>
-          <Text style={[styles.heroType, {color: colors.textSecondary}]}>
+          <Text style={[styles.heroType, { color: colors.textSecondary }]}>
             {cfg.label}
           </Text>
           <View
@@ -190,7 +202,8 @@ export const DeviceDetailScreen = () => {
                   ? '#10b98120'
                   : `${colors.cardBorder}`,
               },
-            ]}>
+            ]}
+          >
             <View
               style={[
                 styles.statusDot,
@@ -202,8 +215,9 @@ export const DeviceDetailScreen = () => {
             <Text
               style={[
                 styles.statusText,
-                {color: device.status ? '#10b981' : colors.textMuted},
-              ]}>
+                { color: device.status ? '#10b981' : colors.textMuted },
+              ]}
+            >
               {device.status ? 'Online' : 'Offline'}
             </Text>
           </View>
@@ -213,9 +227,10 @@ export const DeviceDetailScreen = () => {
         <View
           style={[
             styles.card,
-            {backgroundColor: colors.card, borderColor: colors.cardBorder},
-          ]}>
-          <Text style={[styles.sectionLabel, {color: colors.textMuted}]}>
+            { backgroundColor: colors.card, borderColor: colors.cardBorder },
+          ]}
+        >
+          <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
             INFORMASI
           </Text>
           {[
@@ -223,30 +238,37 @@ export const DeviceDetailScreen = () => {
               label: 'Terakhir aktif',
               value: formatLastSeen(device.lastSeenAt),
             },
-            {label: 'MQTT Client ID', value: device.mqttClientId ?? '—'},
-            {label: 'Home ID', value: `#${device.homeId}`},
+            { label: 'MQTT Client ID', value: device.mqttClientId ?? '—' },
+            { label: 'Home ID', value: `#${device.homeId}` },
           ].map(item => (
             <View
               key={item.label}
-              style={[styles.infoRow, {borderBottomColor: colors.cardBorder}]}>
-              <Text style={[styles.infoLabel, {color: colors.textMuted}]}>
+              style={[styles.infoRow, { borderBottomColor: colors.cardBorder }]}
+            >
+              <Text style={[styles.infoLabel, { color: colors.textMuted }]}>
                 {item.label}
               </Text>
-              <Text style={[styles.infoValue, {color: colors.text}]}>
+              <Text style={[styles.infoValue, { color: colors.text }]}>
                 {item.value}
               </Text>
             </View>
           ))}
         </View>
 
+        {/* Energy Monitor readings */}
+        {isEnergyMonitor && (
+          <EnergyReadingsCard readings={sensorReadings} colors={colors} />
+        )}
+
         {/* Controllable channels */}
-        {controllableChannels.length > 0 && (
+        {!isEnergyMonitor && controllableChannels.length > 0 && (
           <View
             style={[
               styles.card,
-              {backgroundColor: colors.card, borderColor: colors.cardBorder},
-            ]}>
-            <Text style={[styles.sectionLabel, {color: colors.textMuted}]}>
+              { backgroundColor: colors.card, borderColor: colors.cardBorder },
+            ]}
+          >
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
               KONTROL
             </Text>
             {controllableChannels.map(ch => (
@@ -255,7 +277,7 @@ export const DeviceDetailScreen = () => {
                 channel={ch}
                 colors={colors}
                 onToggle={(channel, state) =>
-                  controlMutation.mutate({channelId: channel.id, state})
+                  controlMutation.mutate({ channelId: channel.id, state })
                 }
                 isLoading={controlMutation.isPending}
               />
@@ -264,13 +286,14 @@ export const DeviceDetailScreen = () => {
         )}
 
         {/* Sensor channels */}
-        {sensorChannels.length > 0 && (
+        {!isEnergyMonitor && sensorChannels.length > 0 && (
           <View
             style={[
               styles.card,
-              {backgroundColor: colors.card, borderColor: colors.cardBorder},
-            ]}>
-            <Text style={[styles.sectionLabel, {color: colors.textMuted}]}>
+              { backgroundColor: colors.card, borderColor: colors.cardBorder },
+            ]}
+          >
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
               SENSOR
             </Text>
             {sensorChannels.map(ch => (
@@ -288,47 +311,52 @@ export const DeviceDetailScreen = () => {
         <View
           style={[
             styles.card,
-            {backgroundColor: colors.card, borderColor: colors.cardBorder},
-          ]}>
-          <Text style={[styles.sectionLabel, {color: colors.textMuted}]}>
+            { backgroundColor: colors.card, borderColor: colors.cardBorder },
+          ]}
+        >
+          <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
             KELOLA
           </Text>
 
           <TouchableOpacity
-            style={[styles.actionRow, {borderBottomColor: colors.cardBorder}]}
+            style={[styles.actionRow, { borderBottomColor: colors.cardBorder }]}
             onPress={() => {
               setNewName(device.deviceName);
               setShowRename(true);
-            }}>
+            }}
+          >
             <View
               style={[
                 styles.actionIcon,
-                {backgroundColor: `${colors.primary}15`},
-              ]}>
+                { backgroundColor: `${colors.primary}15` },
+              ]}
+            >
               <Icon name="pencil-outline" size={18} color={colors.primary} />
             </View>
-            <Text style={[styles.actionLabel, {color: colors.text}]}>
+            <Text style={[styles.actionLabel, { color: colors.text }]}>
               Ubah Nama
             </Text>
             <Icon name="chevron-right" size={18} color={colors.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionRow, {borderBottomColor: colors.cardBorder}]}
-            onPress={() => setShowRoomPicker(true)}>
+            style={[styles.actionRow, { borderBottomColor: colors.cardBorder }]}
+            onPress={() => setShowRoomPicker(true)}
+          >
             <View
               style={[
                 styles.actionIcon,
-                {backgroundColor: `${colors.success}15`},
-              ]}>
+                { backgroundColor: `${colors.success}15` },
+              ]}
+            >
               <Icon name="door-open" size={18} color={colors.success} />
             </View>
-            <View style={{flex: 1}}>
-              <Text style={[styles.actionLabel, {color: colors.text}]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.actionLabel, { color: colors.text }]}>
                 Pindah Ruangan
               </Text>
               {device.roomId && (
-                <Text style={[styles.actionSub, {color: colors.textMuted}]}>
+                <Text style={[styles.actionSub, { color: colors.textMuted }]}>
                   Room ID: {device.roomId}
                 </Text>
               )}
@@ -339,25 +367,27 @@ export const DeviceDetailScreen = () => {
           <TouchableOpacity
             style={styles.actionRow}
             onPress={handleDelete}
-            disabled={deleteMutation.isPending}>
+            disabled={deleteMutation.isPending}
+          >
             <View
               style={[
                 styles.actionIcon,
-                {backgroundColor: `${colors.error}15`},
-              ]}>
+                { backgroundColor: `${colors.error}15` },
+              ]}
+            >
               {deleteMutation.isPending ? (
                 <ActivityIndicator size="small" color={colors.error} />
               ) : (
                 <Icon name="trash-can-outline" size={18} color={colors.error} />
               )}
             </View>
-            <Text style={[styles.actionLabel, {color: colors.error}]}>
+            <Text style={[styles.actionLabel, { color: colors.error }]}>
               Hapus Perangkat
             </Text>
           </TouchableOpacity>
         </View>
 
-        <View style={{height: 32}} />
+        <View style={{ height: 32 }} />
       </ScrollView>
 
       {/* Rename Modal */}
@@ -365,10 +395,11 @@ export const DeviceDetailScreen = () => {
         visible={showRename}
         transparent
         animationType="fade"
-        onRequestClose={() => setShowRename(false)}>
+        onRequestClose={() => setShowRename(false)}
+      >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalBox, {backgroundColor: colors.card}]}>
-            <Text style={[styles.modalTitle, {color: colors.text}]}>
+          <View style={[styles.modalBox, { backgroundColor: colors.card }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>
               Ubah Nama Perangkat
             </Text>
             <TextInput
@@ -388,9 +419,10 @@ export const DeviceDetailScreen = () => {
             />
             <View style={styles.modalActions}>
               <TouchableOpacity
-                style={[styles.modalBtn, {borderColor: colors.cardBorder}]}
-                onPress={() => setShowRename(false)}>
-                <Text style={[styles.modalBtnText, {color: colors.text}]}>
+                style={[styles.modalBtn, { borderColor: colors.cardBorder }]}
+                onPress={() => setShowRename(false)}
+              >
+                <Text style={[styles.modalBtnText, { color: colors.text }]}>
                   Batal
                 </Text>
               </TouchableOpacity>
@@ -398,11 +430,12 @@ export const DeviceDetailScreen = () => {
                 style={[
                   styles.modalBtn,
                   styles.modalBtnPrimary,
-                  {backgroundColor: colors.primary},
+                  { backgroundColor: colors.primary },
                 ]}
                 onPress={handleRename}
-                disabled={renameMutation.isPending}>
-                <Text style={[styles.modalBtnText, {color: '#fff'}]}>
+                disabled={renameMutation.isPending}
+              >
+                <Text style={[styles.modalBtnText, { color: '#fff' }]}>
                   {renameMutation.isPending ? 'Menyimpan...' : 'Simpan'}
                 </Text>
               </TouchableOpacity>
@@ -416,11 +449,12 @@ export const DeviceDetailScreen = () => {
         visible={showRoomPicker}
         transparent
         animationType="slide"
-        onRequestClose={() => setShowRoomPicker(false)}>
+        onRequestClose={() => setShowRoomPicker(false)}
+      >
         <View style={styles.pickerOverlay}>
-          <View style={[styles.pickerSheet, {backgroundColor: colors.card}]}>
+          <View style={[styles.pickerSheet, { backgroundColor: colors.card }]}>
             <View style={styles.pickerHandle} />
-            <Text style={[styles.pickerTitle, {color: colors.text}]}>
+            <Text style={[styles.pickerTitle, { color: colors.text }]}>
               Pilih Ruangan
             </Text>
 
@@ -429,18 +463,19 @@ export const DeviceDetailScreen = () => {
               <TouchableOpacity
                 style={[
                   styles.roomOption,
-                  {borderBottomColor: colors.cardBorder},
+                  { borderBottomColor: colors.cardBorder },
                   !device.roomId && {
                     backgroundColor: `${colors.primary}10`,
                   },
                 ]}
-                onPress={() => moveRoomMutation.mutate(null)}>
+                onPress={() => moveRoomMutation.mutate(null)}
+              >
                 <Icon
                   name="minus-circle-outline"
                   size={20}
                   color={colors.textMuted}
                 />
-                <Text style={[styles.roomOptionText, {color: colors.text}]}>
+                <Text style={[styles.roomOptionText, { color: colors.text }]}>
                   Tanpa Ruangan
                 </Text>
                 {!device.roomId && (
@@ -453,14 +488,15 @@ export const DeviceDetailScreen = () => {
                   key={room.id}
                   style={[
                     styles.roomOption,
-                    {borderBottomColor: colors.cardBorder},
+                    { borderBottomColor: colors.cardBorder },
                     device.roomId === room.id && {
                       backgroundColor: `${colors.primary}10`,
                     },
                   ]}
-                  onPress={() => moveRoomMutation.mutate(room.id)}>
+                  onPress={() => moveRoomMutation.mutate(room.id)}
+                >
                   <Icon name="door-open" size={20} color={colors.primary} />
-                  <Text style={[styles.roomOptionText, {color: colors.text}]}>
+                  <Text style={[styles.roomOptionText, { color: colors.text }]}>
                     {room.name}
                   </Text>
                   {device.roomId === room.id && (
@@ -468,7 +504,7 @@ export const DeviceDetailScreen = () => {
                   )}
                 </TouchableOpacity>
               ))}
-              <View style={{height: 32}} />
+              <View style={{ height: 32 }} />
             </ScrollView>
           </View>
         </View>
@@ -478,10 +514,10 @@ export const DeviceDetailScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {flex: 1},
-  center: {flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12},
-  emptyText: {fontSize: 14},
-  hero: {alignItems: 'center', padding: 32, borderBottomWidth: 1, gap: 8},
+  container: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  emptyText: { fontSize: 14 },
+  hero: { alignItems: 'center', padding: 32, borderBottomWidth: 1, gap: 8 },
   heroIcon: {
     width: 80,
     height: 80,
@@ -489,8 +525,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroName: {fontSize: 20, fontWeight: '700', textAlign: 'center'},
-  heroType: {fontSize: 14},
+  heroName: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
+  heroType: { fontSize: 14 },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -499,8 +535,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 12,
   },
-  statusDot: {width: 7, height: 7, borderRadius: 4},
-  statusText: {fontSize: 13, fontWeight: '600'},
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusText: { fontSize: 13, fontWeight: '600' },
   card: {
     margin: 16,
     marginBottom: 0,
@@ -520,8 +556,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
   },
-  infoLabel: {fontSize: 13},
-  infoValue: {fontSize: 13, fontWeight: '600'},
+  infoLabel: { fontSize: 13 },
+  infoValue: { fontSize: 13, fontWeight: '600' },
   // Action rows
   actionRow: {
     flexDirection: 'row',
@@ -537,8 +573,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionLabel: {flex: 1, fontSize: 14, fontWeight: '600'},
-  actionSub: {fontSize: 11, marginTop: 1},
+  actionLabel: { flex: 1, fontSize: 14, fontWeight: '600' },
+  actionSub: { fontSize: 11, marginTop: 1 },
   // Rename modal
   modalOverlay: {
     flex: 1,
@@ -546,8 +582,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
-  modalBox: {borderRadius: 20, padding: 24, gap: 16},
-  modalTitle: {fontSize: 17, fontWeight: '700'},
+  modalBox: { borderRadius: 20, padding: 24, gap: 16 },
+  modalTitle: { fontSize: 17, fontWeight: '700' },
   modalInput: {
     borderWidth: 1,
     borderRadius: 12,
@@ -555,7 +591,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 15,
   },
-  modalActions: {flexDirection: 'row', gap: 10},
+  modalActions: { flexDirection: 'row', gap: 10 },
   modalBtn: {
     flex: 1,
     paddingVertical: 12,
@@ -563,8 +599,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
   },
-  modalBtnPrimary: {borderWidth: 0},
-  modalBtnText: {fontSize: 14, fontWeight: '700'},
+  modalBtnPrimary: { borderWidth: 0 },
+  modalBtnText: { fontSize: 14, fontWeight: '700' },
   // Room picker
   pickerOverlay: {
     flex: 1,
@@ -600,5 +636,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
   },
-  roomOptionText: {flex: 1, fontSize: 15, fontWeight: '500'},
+  roomOptionText: { flex: 1, fontSize: 15, fontWeight: '500' },
 });

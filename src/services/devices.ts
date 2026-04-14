@@ -1,4 +1,4 @@
-import {api} from './api';
+import { api } from './api';
 
 export type DeviceType =
   | 'LIGHT'
@@ -7,7 +7,16 @@ export type DeviceType =
   | 'DOOR'
   | 'SENSOR_NODE'
   | 'POWER_METER'
+  | 'ENERGY_MONITOR'
   | 'OTHER';
+
+export type SensorReading = {
+  id: number;
+  metric: string;
+  valueNum: number | null;
+  unit: string | null;
+  timestamp: string;
+};
 
 export type Device = {
   id: number;
@@ -22,6 +31,7 @@ export type Device = {
   lastSeenAt: string | null;
   updatedAt: string;
   pairedByUserId: number;
+  sensorReadings?: SensorReading[];
 };
 
 export type ChannelType =
@@ -62,19 +72,19 @@ export type ChannelStatePayload = {
 
 export const devicesApi = {
   list: async (homeId?: number): Promise<Device[]> => {
-    const res = await api.get<{data: Device[]}>('/devices', {
-      params: homeId ? {homeId} : undefined,
+    const res = await api.get<{ data: Device[] }>('/devices', {
+      params: homeId ? { homeId } : undefined,
     });
     return res.data ?? [];
   },
 
   getById: async (id: number): Promise<Device> => {
-    const res = await api.get<{data: Device}>(`/devices/${id}`);
+    const res = await api.get<{ data: Device }>(`/devices/${id}`);
     return res.data;
   },
 
   getChannels: async (deviceId: number): Promise<Channel[]> => {
-    const res = await api.get<{data: Channel[]}>(
+    const res = await api.get<{ data: Channel[] }>(
       `/channels/device/${deviceId}`,
     );
     return res.data ?? [];
@@ -88,17 +98,20 @@ export const devicesApi = {
   },
 
   getChannelHistory: async (channelId: number, limit = 50) => {
-    const res = await api.get<{data: any[]}>(`/channels/${channelId}/history`, {
-      params: {limit},
-    });
+    const res = await api.get<{ data: any[] }>(
+      `/channels/${channelId}/history`,
+      {
+        params: { limit },
+      },
+    );
     return res.data ?? [];
   },
 
   update: async (
     id: number,
-    data: {deviceName?: string; roomId?: number | null},
+    data: { deviceName?: string; roomId?: number | null },
   ): Promise<Device> => {
-    const res = await api.patch<{data: Device}>(`/devices/${id}`, data);
+    const res = await api.patch<{ data: Device }>(`/devices/${id}`, data);
     return res.data;
   },
 
@@ -107,7 +120,7 @@ export const devicesApi = {
   },
 
   getByRoom: async (roomId: number): Promise<Device[]> => {
-    const res = await api.get<{data: Device[]}>(`/rooms/${roomId}/devices`);
+    const res = await api.get<{ data: Device[] }>(`/rooms/${roomId}/devices`);
     return res.data ?? [];
   },
 };
