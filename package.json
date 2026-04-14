@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@notifee/react-native": "^9.1.8",
-    "@react-native-async-storage/async-storage": "^2.1.1",
+    "@react-native-community/datetimepicker": "^9.1.0",
     "@react-native-firebase/app": "^24.0.0",
     "@react-native-firebase/messaging": "^24.0.0",
     "@react-native-google-signin/google-signin": "^16.1.2",
@@ -29,6 +29,8 @@
     "react-native-dotenv": "^3.4.11",
     "react-native-gesture-handler": "^2.31.0",
     "react-native-image-crop-picker": "^0.51.1",
+    "react-native-mmkv": "^4.3.1",
+    "react-native-nitro-modules": "^0.35.4",
     "react-native-reanimated": "^4.3.0",
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.24.0",

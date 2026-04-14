@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import {
   View,
   ScrollView,
@@ -6,17 +6,23 @@ import {
   StyleSheet,
   RefreshControl,
 } from 'react-native';
-import {useAppColors} from '@/theme';
-import {EnergyTab} from './energy.types';
-import {useEnergyData} from './hooks/useEnergyData';
-import {EnergyTabBar} from './components/EnergyTabBar';
-import {OverviewTab} from './components/OverviewTab';
-import {DevicesTab} from './components/DevicesTab';
-import {PredictionsTab} from './components/PredictionsTab';
+import { useAppColors } from '@/theme';
+import { EnergyTab, EnergyFilter } from './energy.types';
+import { useEnergyData } from './hooks/useEnergyData';
+import { EnergyTabBar } from './components/EnergyTabBar';
+import { EnergyFilterComponent } from './components/EnergyFilter';
+import { OverviewTab } from './components/OverviewTab';
+import { DevicesTab } from './components/DevicesTab';
+import { PredictionsTab } from './components/PredictionsTab';
 
 export const EnergyScreen = () => {
   const colors = useAppColors();
   const [tab, setTab] = useState<EnergyTab>('overview');
+  const [filter, setFilter] = useState<EnergyFilter>({
+    period: 'month',
+    deviceIds: [],
+  });
+
   const {
     stats,
     devices,
@@ -26,11 +32,19 @@ export const EnergyScreen = () => {
     isLoading,
     isRefreshing,
     handleRefresh,
-  } = useEnergyData(tab);
+  } = useEnergyData(tab, filter);
 
   return (
-    <View style={[styles.container, {backgroundColor: colors.background}]}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <EnergyTabBar activeTab={tab} colors={colors} onTabChange={setTab} />
+
+      {tab === 'overview' && (
+        <EnergyFilterComponent
+          filter={filter}
+          devices={devices}
+          onFilterChange={setFilter}
+        />
+      )}
 
       {isLoading ? (
         <View style={styles.center}>
@@ -46,12 +60,14 @@ export const EnergyScreen = () => {
               onRefresh={handleRefresh}
               tintColor={colors.primary}
             />
-          }>
+          }
+        >
           {tab === 'overview' && (
             <OverviewTab
               stats={stats}
               chartData={chartData}
               costPerKwh={costPerKwh}
+              filter={filter}
               colors={colors}
             />
           )}
@@ -72,7 +88,7 @@ export const EnergyScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {flex: 1},
-  center: {flex: 1, alignItems: 'center', justifyContent: 'center'},
-  scroll: {padding: 16, gap: 12},
+  container: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  scroll: { padding: 16, gap: 12 },
 });

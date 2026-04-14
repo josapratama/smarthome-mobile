@@ -1,4 +1,4 @@
-import {api} from './api';
+import { api } from './api';
 
 export type EnergyStats = {
   totalDevices: number;
@@ -28,6 +28,23 @@ export type EnergyPrediction = {
   confidence: number;
   predictionDate: string;
   createdAt: string;
+};
+
+export type EnergyUsageHistory = {
+  deviceId: number;
+  deviceName: string;
+  timestamp: string;
+  energyKwh: number;
+  powerW: number;
+  voltageV: number;
+  currentA: number;
+};
+
+export type EnergyUsageParams = {
+  deviceIds?: number[]; // empty or undefined = all devices
+  from?: string; // ISO date
+  to?: string; // ISO date
+  period?: 'today' | 'date' | 'month' | 'year';
 };
 
 export type PLNTariff = {
@@ -161,41 +178,58 @@ export const energyApi = {
   },
 
   getStats: async (): Promise<EnergyStats> => {
-    const res = await api.get<{data: EnergyStats}>('/energy/stats');
+    const res = await api.get<{ data: EnergyStats }>('/energy/stats');
     return res.data;
   },
 
   getDevices: async (): Promise<DeviceEnergy[]> => {
-    const res = await api.get<{data: {devices: DeviceEnergy[]}}>(
+    const res = await api.get<{ data: { devices: DeviceEnergy[] } }>(
       '/energy/devices',
     );
     return res.data?.devices ?? [];
   },
 
   getPredictions: async (): Promise<EnergyPrediction[]> => {
-    const res = await api.get<{data: {predictions: EnergyPrediction[]}}>(
+    const res = await api.get<{ data: { predictions: EnergyPrediction[] } }>(
       '/energy/predictions',
     );
     return res.data?.predictions ?? [];
   },
 
-  getCost: async (): Promise<{costPerKwh: number; currency: string}> => {
-    const res = await api.get<{data: {costPerKwh: number; currency: string}}>(
-      '/energy-cost',
-    );
-    return res.data ?? {costPerKwh: 0, currency: 'IDR'};
+  getCost: async (): Promise<{ costPerKwh: number; currency: string }> => {
+    const res = await api.get<{
+      data: { costPerKwh: number; currency: string };
+    }>('/energy-cost');
+    return res.data ?? { costPerKwh: 0, currency: 'IDR' };
   },
 
   getHomeTariff: async (homeId: number): Promise<HomeTariff> => {
-    const res = await api.get<{data: HomeTariff}>(`/homes/${homeId}/tariff`);
+    const res = await api.get<{ data: HomeTariff }>(`/homes/${homeId}/tariff`);
     return res.data;
   },
 
   setHomeTariff: async (homeId: number, tariffKey: string): Promise<void> => {
-    await api.put(`/homes/${homeId}/tariff`, {tariffKey});
+    await api.put(`/homes/${homeId}/tariff`, { tariffKey });
   },
 
   removeHomeTariff: async (homeId: number): Promise<void> => {
     await api.delete(`/homes/${homeId}/tariff`);
+  },
+
+  getUsageHistory: async (
+    params: EnergyUsageParams,
+  ): Promise<EnergyUsageHistory[]> => {
+    const queryParams = new URLSearchParams();
+    if (params.deviceIds && params.deviceIds.length > 0) {
+      queryParams.append('deviceIds', params.deviceIds.join(','));
+    }
+    if (params.from) queryParams.append('from', params.from);
+    if (params.to) queryParams.append('to', params.to);
+    if (params.period) queryParams.append('period', params.period);
+
+    const res = await api.get<{ data: EnergyUsageHistory[] }>(
+      `/energy/usage?${queryParams.toString()}`,
+    );
+    return res.data ?? [];
   },
 };

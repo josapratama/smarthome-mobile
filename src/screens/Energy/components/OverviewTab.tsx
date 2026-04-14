@@ -1,20 +1,28 @@
 import React from 'react';
-import {View, Text, StyleSheet} from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {AppColors} from '@/theme';
-import {EnergyStats} from '@/services/energy';
-import {BarChart} from './BarChart';
+import { AppColors } from '@/theme';
+import { EnergyStats } from '@/services/energy';
+import { EnergyFilter, ENERGY_PERIODS } from '../energy.types';
+import { BarChart } from './BarChart';
 
-type StatItem = {icon: string; label: string; value: string; color: string};
+type StatItem = { icon: string; label: string; value: string; color: string };
 
 type Props = {
   stats: EnergyStats | undefined;
-  chartData: {label: string; value: number}[];
+  chartData: { label: string; value: number }[];
   costPerKwh: number;
+  filter: EnergyFilter;
   colors: AppColors;
 };
 
-export const OverviewTab = ({stats, chartData, costPerKwh, colors}: Props) => {
+export const OverviewTab = ({
+  stats,
+  chartData,
+  costPerKwh,
+  filter,
+  colors,
+}: Props) => {
   const statItems: StatItem[] = [
     {
       icon: 'calendar-today',
@@ -42,6 +50,21 @@ export const OverviewTab = ({stats, chartData, costPerKwh, colors}: Props) => {
     },
   ];
 
+  const getChartTitle = () => {
+    const periodLabel =
+      ENERGY_PERIODS.find(p => p.key === filter.period)?.label || 'Periode';
+    const deviceLabel =
+      filter.deviceIds.length === 0
+        ? 'Semua Perangkat'
+        : filter.deviceIds.length === 1
+        ? '1 Perangkat'
+        : `${filter.deviceIds.length} Perangkat`;
+    return `Konsumsi Energi - ${periodLabel} (${deviceLabel})`;
+  };
+
+  const totalUsage = chartData.reduce((sum, item) => sum + item.value, 0);
+  const estimatedCost = totalUsage * costPerKwh;
+
   return (
     <>
       {/* Hero card */}
@@ -52,19 +75,21 @@ export const OverviewTab = ({stats, chartData, costPerKwh, colors}: Props) => {
             backgroundColor: `${colors.warning}15`,
             borderColor: `${colors.warning}30`,
           },
-        ]}>
+        ]}
+      >
         <View
-          style={[styles.heroIcon, {backgroundColor: `${colors.warning}20`}]}>
+          style={[styles.heroIcon, { backgroundColor: `${colors.warning}20` }]}
+        >
           <Icon name="lightning-bolt" size={32} color={colors.warning} />
         </View>
-        <Text style={[styles.heroValue, {color: colors.text}]}>
-          {stats?.totalUsageMonth?.toFixed(1) ?? '—'} kWh
+        <Text style={[styles.heroValue, { color: colors.text }]}>
+          {totalUsage.toFixed(2)} kWh
         </Text>
-        <Text style={[styles.heroLabel, {color: colors.textSecondary}]}>
-          Penggunaan Bulan Ini
+        <Text style={[styles.heroLabel, { color: colors.textSecondary }]}>
+          {getChartTitle()}
         </Text>
-        <Text style={[styles.heroCost, {color: colors.warning}]}>
-          ≈ Rp{Math.round(stats?.estimatedCost ?? 0).toLocaleString('id-ID')}
+        <Text style={[styles.heroCost, { color: colors.warning }]}>
+          ≈ Rp{Math.round(estimatedCost).toLocaleString('id-ID')}
         </Text>
       </View>
 
@@ -75,13 +100,14 @@ export const OverviewTab = ({stats, chartData, costPerKwh, colors}: Props) => {
             key={item.label}
             style={[
               styles.statCard,
-              {backgroundColor: colors.card, borderColor: colors.cardBorder},
-            ]}>
+              { backgroundColor: colors.card, borderColor: colors.cardBorder },
+            ]}
+          >
             <Icon name={item.icon} size={20} color={item.color} />
-            <Text style={[styles.statValue, {color: colors.text}]}>
+            <Text style={[styles.statValue, { color: colors.text }]}>
               {item.value}
             </Text>
-            <Text style={[styles.statLabel, {color: colors.textMuted}]}>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>
               {item.label}
             </Text>
           </View>
@@ -93,10 +119,11 @@ export const OverviewTab = ({stats, chartData, costPerKwh, colors}: Props) => {
         <View
           style={[
             styles.chartCard,
-            {backgroundColor: colors.card, borderColor: colors.cardBorder},
-          ]}>
-          <Text style={[styles.chartTitle, {color: colors.text}]}>
-            Konsumsi per Perangkat (bulan ini)
+            { backgroundColor: colors.card, borderColor: colors.cardBorder },
+          ]}
+        >
+          <Text style={[styles.chartTitle, { color: colors.text }]}>
+            Grafik Konsumsi Energi
           </Text>
           <BarChart
             data={chartData}
@@ -125,10 +152,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroValue: {fontSize: 36, fontWeight: '700'},
-  heroLabel: {fontSize: 14},
-  heroCost: {fontSize: 16, fontWeight: '700'},
-  statsGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: 10},
+  heroValue: { fontSize: 36, fontWeight: '700' },
+  heroLabel: { fontSize: 14 },
+  heroCost: { fontSize: 16, fontWeight: '700' },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   statCard: {
     width: '47%',
     padding: 16,
@@ -137,8 +164,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  statValue: {fontSize: 16, fontWeight: '700'},
-  statLabel: {fontSize: 11, textAlign: 'center'},
-  chartCard: {borderRadius: 16, borderWidth: 1, padding: 16},
-  chartTitle: {fontSize: 14, fontWeight: '700', marginBottom: 12},
+  statValue: { fontSize: 16, fontWeight: '700' },
+  statLabel: { fontSize: 11, textAlign: 'center' },
+  chartCard: { borderRadius: 16, borderWidth: 1, padding: 16 },
+  chartTitle: { fontSize: 14, fontWeight: '700', marginBottom: 12 },
 });
