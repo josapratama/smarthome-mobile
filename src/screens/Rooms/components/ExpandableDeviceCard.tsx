@@ -12,6 +12,7 @@ import type { AppColors } from '@/theme';
 import type { Device } from '@/services/devices';
 import { devicesApi } from '@/services/devices';
 import { ChannelControl } from '@/screens/Devices/components/ChannelControl';
+import { useFavoriteChannels } from '@/hooks/useFavoriteChannels';
 import {
   DEVICE_TYPE_CONFIG,
   formatLastSeen,
@@ -30,6 +31,7 @@ export const ExpandableDeviceCard = ({
 }: Props) => {
   const [expanded, setExpanded] = useState(false);
   const queryClient = useQueryClient();
+  const { isFavorite, toggleFavorite } = useFavoriteChannels(device.id);
 
   const cfg = DEVICE_TYPE_CONFIG[device.deviceType] ?? DEVICE_TYPE_CONFIG.OTHER;
   const isEnergyMonitor = device.deviceType === 'ENERGY_MONITOR';
@@ -51,12 +53,22 @@ export const ExpandableDeviceCard = ({
   });
 
   const channels = channelsQuery.data ?? [];
+
+  const sortByFavorite = (a: (typeof channels)[0], b: (typeof channels)[0]) => {
+    const aFav = isFavorite(a.id) ? 0 : 1;
+    const bFav = isFavorite(b.id) ? 0 : 1;
+    if (aFav !== bFav) return aFav - bFav;
+    return a.channelNum - b.channelNum;
+  };
+
   const controllableChannels = channels
     .filter(c => c.isEnabled)
-    .filter(c => ['RELAY', 'DIMMER', 'RGB_LED'].includes(c.type));
+    .filter(c => ['RELAY', 'DIMMER', 'RGB_LED'].includes(c.type))
+    .sort(sortByFavorite);
   const sensorChannels = channels
     .filter(c => c.isEnabled)
-    .filter(c => ['SENSOR', 'ANALOG_IN', 'DIGITAL_IN'].includes(c.type));
+    .filter(c => ['SENSOR', 'ANALOG_IN', 'DIGITAL_IN'].includes(c.type))
+    .sort(sortByFavorite);
   const hasChannels = channels.filter(c => c.isEnabled).length > 0;
 
   return (
@@ -152,6 +164,8 @@ export const ExpandableDeviceCard = ({
                         })
                       }
                       isLoading={controlMutation.isPending}
+                      isFavorite={isFavorite(ch.id)}
+                      onToggleFavorite={toggleFavorite}
                     />
                   ))}
                 </>
@@ -174,6 +188,8 @@ export const ExpandableDeviceCard = ({
                       channel={ch}
                       colors={colors}
                       onToggle={() => {}}
+                      isFavorite={isFavorite(ch.id)}
+                      onToggleFavorite={toggleFavorite}
                     />
                   ))}
                 </>

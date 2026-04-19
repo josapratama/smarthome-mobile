@@ -18,6 +18,7 @@ import { useAppColors } from '@/theme';
 import { devicesApi, SensorReading } from '@/services/devices';
 import type { Room } from '@/services/rooms';
 import { api } from '@/services/api';
+import { useFavoriteChannels } from '@/hooks/useFavoriteChannels';
 import { ChannelControl } from './components/ChannelControl';
 import { EnergyReadingsCard } from './components/EnergyReadingsCard';
 import { DEVICE_TYPE_CONFIG, formatLastSeen } from './devices.utils';
@@ -28,6 +29,7 @@ export const DeviceDetailScreen = () => {
   const navigation = useNavigation<any>();
   const queryClient = useQueryClient();
   const deviceId: number = route.params?.deviceId;
+  const { isFavorite, toggleFavorite } = useFavoriteChannels(deviceId);
 
   const [showRename, setShowRename] = useState(false);
   const [newName, setNewName] = useState('');
@@ -156,12 +158,23 @@ export const DeviceDetailScreen = () => {
   }
 
   const cfg = DEVICE_TYPE_CONFIG[device.deviceType] ?? DEVICE_TYPE_CONFIG.OTHER;
+
+  // Sort: favorites first, then by channelNum
+  const sortByFavorite = (a: (typeof channels)[0], b: (typeof channels)[0]) => {
+    const aFav = isFavorite(a.id) ? 0 : 1;
+    const bFav = isFavorite(b.id) ? 0 : 1;
+    if (aFav !== bFav) return aFav - bFav;
+    return a.channelNum - b.channelNum;
+  };
+
   const controllableChannels = channels
     .filter(c => c.isEnabled)
-    .filter(c => ['RELAY', 'DIMMER', 'RGB_LED'].includes(c.type));
+    .filter(c => ['RELAY', 'DIMMER', 'RGB_LED'].includes(c.type))
+    .sort(sortByFavorite);
   const sensorChannels = channels
     .filter(c => c.isEnabled)
-    .filter(c => ['SENSOR', 'ANALOG_IN', 'DIGITAL_IN'].includes(c.type));
+    .filter(c => ['SENSOR', 'ANALOG_IN', 'DIGITAL_IN'].includes(c.type))
+    .sort(sortByFavorite);
   const isRefreshing = deviceLoading || channelsLoading;
 
   return (
@@ -287,6 +300,8 @@ export const DeviceDetailScreen = () => {
                   controlMutation.mutate({ channelId: channel.id, state })
                 }
                 isLoading={controlMutation.isPending}
+                isFavorite={isFavorite(ch.id)}
+                onToggleFavorite={toggleFavorite}
               />
             ))}
           </View>
@@ -309,6 +324,8 @@ export const DeviceDetailScreen = () => {
                 channel={ch}
                 colors={colors}
                 onToggle={() => {}}
+                isFavorite={isFavorite(ch.id)}
+                onToggleFavorite={toggleFavorite}
               />
             ))}
           </View>
