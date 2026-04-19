@@ -16,7 +16,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAppColors } from '@/theme';
 import { devicesApi, SensorReading } from '@/services/devices';
-import { roomsApi } from '@/services/rooms';
+import type { Room } from '@/services/rooms';
+import { api } from '@/services/api';
 import { ChannelControl } from './components/ChannelControl';
 import { EnergyReadingsCard } from './components/EnergyReadingsCard';
 import { DEVICE_TYPE_CONFIG, formatLastSeen } from './devices.utils';
@@ -62,10 +63,16 @@ export const DeviceDetailScreen = () => {
     : [];
 
   const { data: rooms = [] } = useQuery({
-    queryKey: ['rooms'],
-    queryFn: roomsApi.getAll,
+    queryKey: ['rooms', device?.homeId],
+    queryFn: async () => {
+      if (!device?.homeId) return [];
+      const res = await api.get<{ data: Room[] }>(
+        `/homes/${device.homeId}/rooms`,
+      );
+      return res.data ?? [];
+    },
     retry: false,
-    enabled: showRoomPicker,
+    enabled: showRoomPicker && !!device?.homeId,
   });
 
   const controlMutation = useMutation({
