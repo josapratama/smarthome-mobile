@@ -156,12 +156,12 @@ export const DeviceDetailScreen = () => {
   }
 
   const cfg = DEVICE_TYPE_CONFIG[device.deviceType] ?? DEVICE_TYPE_CONFIG.OTHER;
-  const controllableChannels = channels.filter(c =>
-    ['RELAY', 'DIMMER', 'RGB_LED'].includes(c.type),
-  );
-  const sensorChannels = channels.filter(c =>
-    ['SENSOR', 'ANALOG_IN', 'DIGITAL_IN'].includes(c.type),
-  );
+  const controllableChannels = channels
+    .filter(c => c.isEnabled)
+    .filter(c => ['RELAY', 'DIMMER', 'RGB_LED'].includes(c.type));
+  const sensorChannels = channels
+    .filter(c => c.isEnabled)
+    .filter(c => ['SENSOR', 'ANALOG_IN', 'DIGITAL_IN'].includes(c.type));
   const isRefreshing = deviceLoading || channelsLoading;
 
   return (

@@ -51,13 +51,13 @@ export const ExpandableDeviceCard = ({
   });
 
   const channels = channelsQuery.data ?? [];
-  const controllableChannels = channels.filter(c =>
-    ['RELAY', 'DIMMER', 'RGB_LED'].includes(c.type),
-  );
-  const sensorChannels = channels.filter(c =>
-    ['SENSOR', 'ANALOG_IN', 'DIGITAL_IN'].includes(c.type),
-  );
-  const hasChannels = channels.length > 0;
+  const controllableChannels = channels
+    .filter(c => c.isEnabled)
+    .filter(c => ['RELAY', 'DIMMER', 'RGB_LED'].includes(c.type));
+  const sensorChannels = channels
+    .filter(c => c.isEnabled)
+    .filter(c => ['SENSOR', 'ANALOG_IN', 'DIGITAL_IN'].includes(c.type));
+  const hasChannels = channels.filter(c => c.isEnabled).length > 0;
 
   return (
     <View
