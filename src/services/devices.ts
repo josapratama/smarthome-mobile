@@ -84,10 +84,10 @@ export const devicesApi = {
   },
 
   getChannels: async (deviceId: number): Promise<Channel[]> => {
-    const res = await api.get<{ data: Channel[] }>(
+    const res = await api.get<{ data: { channels: Channel[] } }>(
       `/channels/device/${deviceId}`,
     );
-    return res.data ?? [];
+    return res.data?.channels ?? [];
   },
 
   setChannelState: async (
