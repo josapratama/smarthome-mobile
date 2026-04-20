@@ -115,10 +115,11 @@ export const useEnergyData = (tab: EnergyTab, filter: EnergyFilter) => {
     }
 
     if (filter.period === 'today' || filter.period === 'date') {
-      // Hourly chart — backend returns per-hour buckets
+      // Hourly chart — backend returns per-hour buckets (UTC timestamp)
+      // Use local hours so chart matches user's timezone
       const hourlyData = new Map<number, number>();
       usageHistory.forEach(item => {
-        const hour = new Date(item.timestamp).getUTCHours();
+        const hour = new Date(item.timestamp).getHours(); // local time
         hourlyData.set(hour, (hourlyData.get(hour) || 0) + item.energyKwh);
       });
 
@@ -207,7 +208,9 @@ export const useEnergyData = (tab: EnergyTab, filter: EnergyFilter) => {
     devices,
     predictions,
     usageHistory,
-    costPerKwh: cost?.costPerKwh ?? 1444,
+    costPerKwh: cost?.costPerKwh && cost.costPerKwh > 0 ? cost.costPerKwh : 0,
+    tariffDescription: cost?.tariffDescription ?? null,
+    tariffNotSet: cost?.tariffNotSet ?? false,
     chartData,
     isLoading,
     isRefreshing,

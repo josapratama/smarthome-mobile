@@ -5,6 +5,7 @@ import { AppColors } from '@/theme';
 import { EnergyStats } from '@/services/energy';
 import { EnergyFilter, ENERGY_PERIODS } from '../energy.types';
 import { BarChart } from './BarChart';
+import { EnergyFilterComponent } from './EnergyFilter';
 
 type StatItem = { icon: string; label: string; value: string; color: string };
 
@@ -12,7 +13,11 @@ type Props = {
   stats: EnergyStats | undefined;
   chartData: { label: string; value: number }[];
   costPerKwh: number;
+  tariffDescription: string | null;
+  tariffNotSet: boolean;
   filter: EnergyFilter;
+  onFilterChange: (f: EnergyFilter) => void;
+  devices: any[];
   colors: AppColors;
 };
 
@@ -20,9 +25,26 @@ export const OverviewTab = ({
   stats,
   chartData,
   costPerKwh,
+  tariffDescription,
+  tariffNotSet,
   filter,
+  onFilterChange,
+  devices,
   colors,
 }: Props) => {
+  const totalUsage = chartData.reduce((sum, item) => sum + item.value, 0);
+
+  // Estimasi biaya hanya kalau tarif sudah diset
+  const estimatedCost = costPerKwh > 0 ? totalUsage * costPerKwh : null;
+
+  // Label tarif yang informatif
+  const tarifLabel =
+    costPerKwh > 0
+      ? `Rp${costPerKwh.toLocaleString('id-ID')}`
+      : tariffNotSet
+      ? `${tariffDescription ?? 'Golongan'} belum diset`
+      : 'Belum dipilih';
+
   const statItems: StatItem[] = [
     {
       icon: 'calendar-today',
@@ -45,8 +67,8 @@ export const OverviewTab = ({
     {
       icon: 'currency-usd',
       label: 'Tarif/kWh',
-      value: `Rp${costPerKwh.toLocaleString('id-ID')}`,
-      color: colors.warning,
+      value: tarifLabel,
+      color: costPerKwh > 0 ? colors.warning : colors.textMuted,
     },
   ];
 
@@ -59,14 +81,18 @@ export const OverviewTab = ({
         : filter.deviceIds.length === 1
         ? '1 Perangkat'
         : `${filter.deviceIds.length} Perangkat`;
-    return `Konsumsi Energi - ${periodLabel} (${deviceLabel})`;
+    return `${periodLabel} · ${deviceLabel}`;
   };
-
-  const totalUsage = chartData.reduce((sum, item) => sum + item.value, 0);
-  const estimatedCost = totalUsage * costPerKwh;
 
   return (
     <>
+      {/* Filter — hanya di tab overview */}
+      <EnergyFilterComponent
+        filter={filter}
+        devices={devices}
+        onFilterChange={onFilterChange}
+      />
+
       {/* Hero card */}
       <View
         style={[
@@ -83,14 +109,20 @@ export const OverviewTab = ({
           <Icon name="lightning-bolt" size={32} color={colors.warning} />
         </View>
         <Text style={[styles.heroValue, { color: colors.text }]}>
-          {totalUsage.toFixed(2)} kWh
+          {totalUsage.toFixed(3)} kWh
         </Text>
         <Text style={[styles.heroLabel, { color: colors.textSecondary }]}>
           {getChartTitle()}
         </Text>
-        <Text style={[styles.heroCost, { color: colors.warning }]}>
-          ≈ Rp{Math.round(estimatedCost).toLocaleString('id-ID')}
-        </Text>
+        {estimatedCost !== null ? (
+          <Text style={[styles.heroCost, { color: colors.warning }]}>
+            ≈ Rp{Math.round(estimatedCost).toLocaleString('id-ID')}
+          </Text>
+        ) : (
+          <Text style={[styles.heroCostMuted, { color: colors.textMuted }]}>
+            Tarif belum diset — atur di Pengaturan Home
+          </Text>
+        )}
       </View>
 
       {/* Stats grid */}
@@ -155,6 +187,7 @@ const styles = StyleSheet.create({
   heroValue: { fontSize: 36, fontWeight: '700' },
   heroLabel: { fontSize: 14 },
   heroCost: { fontSize: 16, fontWeight: '700' },
+  heroCostMuted: { fontSize: 12, textAlign: 'center' },
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   statCard: {
     width: '47%',
