@@ -104,6 +104,8 @@ export const DeviceDetailScreen = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['device', deviceId] });
       queryClient.invalidateQueries({ queryKey: ['devices'] });
+      // Invalidate semua room-devices agar tab Perangkat di setiap ruangan ikut refresh
+      queryClient.invalidateQueries({ queryKey: ['room-devices'] });
       setShowRoomPicker(false);
     },
     onError: () => Alert.alert('Error', 'Gagal memindahkan perangkat'),
