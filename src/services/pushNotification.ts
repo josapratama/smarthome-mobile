@@ -8,8 +8,8 @@
  * - Token refresh
  */
 
-import {PermissionsAndroid, Platform, Vibration} from 'react-native';
-import notifee, {AndroidImportance} from '@notifee/react-native';
+import { PermissionsAndroid, Platform, Vibration } from 'react-native';
+import notifee, { AndroidImportance } from '@notifee/react-native';
 import {
   AuthorizationStatus,
   getMessaging,
@@ -19,11 +19,11 @@ import {
   requestPermission,
   setBackgroundMessageHandler,
 } from '@react-native-firebase/messaging';
-import {notificationsApi} from './notifications';
-import {storage} from './storage';
+import { notificationsApi } from './notifications';
+import { storage } from './storage';
 
 const FCM_TOKEN_KEY = 'fcm_token_registered';
-const SOUND_PREF_KEY = 'pref_notification_sound';
+const VIBRATION_PREF_KEY = 'pref_notification_sound'; // key lama dipertahankan agar tidak reset preferensi user
 const PUSH_PREF_KEY = 'pref_notification_push';
 
 const getMessagingInstance = () => getMessaging();
@@ -77,15 +77,17 @@ export function setPushEnabled(enabled: boolean): void {
   storage.set(PUSH_PREF_KEY, enabled ? 'true' : 'false');
 }
 
-// ─── Sound preference ─────────────────────────────────────────────────────────
+// ─── Vibration preference ─────────────────────────────────────────────────────
+// Mengontrol apakah app menggetar dan menggunakan channel bersuara
+// saat notifikasi masuk. Suara dari FCM push dikontrol oleh sistem OS.
 
 export function isSoundEnabled(): boolean {
-  const val = storage.getString(SOUND_PREF_KEY);
+  const val = storage.getString(VIBRATION_PREF_KEY);
   return val !== 'false'; // default: true
 }
 
 export function setSoundEnabled(enabled: boolean): void {
-  storage.set(SOUND_PREF_KEY, enabled ? 'true' : 'false');
+  storage.set(VIBRATION_PREF_KEY, enabled ? 'true' : 'false');
 }
 
 // ─── Permission ───────────────────────────────────────────────────────────────
@@ -186,8 +188,10 @@ export function handleInAppNotification(payload: {
 
   const isAlarm = payload.type === 'alarm';
   if (isAlarm) {
+    // Alarm selalu getar — tidak bisa dimatikan
     Vibration.vibrate([0, 400, 200, 400, 200, 400]);
   } else if (isSoundEnabled()) {
+    // Notifikasi biasa — getar hanya jika preferensi aktif
     Vibration.vibrate(150);
   }
 }
@@ -210,16 +214,16 @@ export async function showLocalNotification(input: {
   const channelId = isAlarm
     ? ALARM_CHANNEL_ID
     : isSoundEnabled()
-      ? DEFAULT_CHANNEL_ID
-      : SILENT_CHANNEL_ID;
+    ? DEFAULT_CHANNEL_ID
+    : SILENT_CHANNEL_ID;
 
   await notifee.displayNotification({
-    ...(input.id ? {id: input.id} : {}),
+    ...(input.id ? { id: input.id } : {}),
     title: input.title,
     body: input.body,
     android: {
       channelId,
-      pressAction: {id: 'default'},
+      pressAction: { id: 'default' },
     },
   });
 }
@@ -252,7 +256,11 @@ export function setupBackgroundHandler(): void {
       }
 
       const isAlarm = remoteMessage.data?.type === 'alarm';
-      await showLocalNotification({title, body, type: isAlarm ? 'alarm' : undefined});
+      await showLocalNotification({
+        title,
+        body,
+        type: isAlarm ? 'alarm' : undefined,
+      });
     } catch {}
   });
 }
@@ -283,11 +291,15 @@ export function setupForegroundHandler(): () => void {
         );
         const isAlarm = remoteMessage.data?.type === 'alarm';
 
-        await showLocalNotification({title, body, type: isAlarm ? 'alarm' : undefined});
+        await showLocalNotification({
+          title,
+          body,
+          type: isAlarm ? 'alarm' : undefined,
+        });
       } catch {}
 
       const type = remoteMessage.data?.type as string | undefined;
-      handleInAppNotification({type});
+      handleInAppNotification({ type });
     },
   );
 

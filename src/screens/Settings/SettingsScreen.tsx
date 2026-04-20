@@ -1,15 +1,15 @@
-import React, {useState} from 'react';
-import {View, Text, ScrollView, ActivityIndicator} from 'react-native';
-import {useSettings} from './hooks/useSettings';
-import {SettingsSection} from './components/SettingsSection';
-import {SettingsRow} from './components/SettingsRow';
-import {LanguageModal, LANGUAGES} from './components/LanguageModal';
-import {TimezoneModal, TIMEZONES} from './components/TimezoneModal';
-import {ThemeModal} from './components/ThemeModal';
-import {PrivacyVisibilityModal} from './components/PrivacyVisibilityModal';
-import {styles} from './settings.styles';
-import {useAppColors} from '@/theme';
-import {isSoundEnabled, isPushEnabled} from '@/services/pushNotification';
+import React, { useState } from 'react';
+import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
+import { useSettings } from './hooks/useSettings';
+import { SettingsSection } from './components/SettingsSection';
+import { SettingsRow } from './components/SettingsRow';
+import { LanguageModal, LANGUAGES } from './components/LanguageModal';
+import { TimezoneModal, TIMEZONES } from './components/TimezoneModal';
+import { ThemeModal } from './components/ThemeModal';
+import { PrivacyVisibilityModal } from './components/PrivacyVisibilityModal';
+import { styles } from './settings.styles';
+import { useAppColors } from '@/theme';
+import { isSoundEnabled, isPushEnabled } from '@/services/pushNotification';
 
 const VISIBILITY_LABELS = {
   PUBLIC: 'Publik',
@@ -35,7 +35,7 @@ export const SettingsScreen = () => {
 
   if (s.isLoading) {
     return (
-      <View style={[styles.center, {backgroundColor: colors.background}]}>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -44,9 +44,10 @@ export const SettingsScreen = () => {
   return (
     <>
       <ScrollView
-        style={[styles.container, {backgroundColor: colors.background}]}
+        style={[styles.container, { backgroundColor: colors.background }]}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{paddingBottom: 40, paddingTop: 8}}>
+        contentContainerStyle={{ paddingBottom: 40, paddingTop: 8 }}
+      >
         {/* ── Tampilan ─────────────────────────────────────────────────── */}
         <SettingsSection label="Tampilan" colors={colors}>
           <SettingsRow
@@ -118,11 +119,11 @@ export const SettingsScreen = () => {
             onToggle={v => s.handleNotificationChange('email', v)}
           />
           <SettingsRow
-            icon="volume-high"
+            icon="vibrate"
             iconBg={`${colors.purple}20`}
             iconColor={colors.purple}
-            title="Suara Notifikasi"
-            subtitle="Putar suara saat notifikasi masuk"
+            title="Getar saat Notifikasi"
+            subtitle="Getarkan perangkat saat notifikasi masuk"
             type="toggle"
             value={isSoundEnabled()}
             colors={colors}
@@ -156,6 +157,17 @@ export const SettingsScreen = () => {
             onToggle={v => s.handlePrivacyToggle('showOnlineStatus', v)}
           />
           <SettingsRow
+            icon="history"
+            iconBg={`${colors.warning}20`}
+            iconColor={colors.warning}
+            title="Tampilkan Aktivitas"
+            subtitle="Tampilkan aktivitas terakhir ke pengguna lain"
+            type="toggle"
+            value={s.privacy?.showActivity ?? true}
+            colors={colors}
+            onToggle={v => s.handlePrivacyToggle('showActivity', v)}
+          />
+          <SettingsRow
             icon="message-outline"
             iconBg={`${colors.primary}20`}
             iconColor={colors.primary}
@@ -167,6 +179,17 @@ export const SettingsScreen = () => {
             onToggle={v => s.handlePrivacyToggle('allowMessages', v)}
           />
           <SettingsRow
+            icon="account-plus-outline"
+            iconBg={`${colors.success}20`}
+            iconColor={colors.success}
+            title="Izinkan Permintaan Pertemanan"
+            subtitle="Terima permintaan pertemanan dari pengguna lain"
+            type="toggle"
+            value={s.privacy?.allowFriendRequests ?? true}
+            colors={colors}
+            onToggle={v => s.handlePrivacyToggle('allowFriendRequests', v)}
+          />
+          <SettingsRow
             icon="chart-line"
             iconBg={`${colors.warning}20`}
             iconColor={colors.warning}
@@ -176,6 +199,17 @@ export const SettingsScreen = () => {
             value={s.privacy?.analyticsTracking ?? false}
             colors={colors}
             onToggle={v => s.handlePrivacyToggle('analyticsTracking', v)}
+          />
+          <SettingsRow
+            icon="database-outline"
+            iconBg={`${colors.textMuted}20`}
+            iconColor={colors.textMuted}
+            title="Izinkan Pengumpulan Data"
+            subtitle="Izinkan pengumpulan data penggunaan untuk peningkatan layanan"
+            type="toggle"
+            value={s.privacy?.dataCollection ?? true}
+            colors={colors}
+            onToggle={v => s.handlePrivacyToggle('dataCollection', v)}
           />
           <SettingsRow
             icon="download-outline"
@@ -215,7 +249,7 @@ export const SettingsScreen = () => {
           />
         </SettingsSection>
 
-        <Text style={[styles.versionText, {color: colors.textMuted}]}>
+        <Text style={[styles.versionText, { color: colors.textMuted }]}>
           Smart Home v1.0.0
         </Text>
       </ScrollView>
