@@ -12,7 +12,11 @@ import {
 import { DeviceDetailScreen } from '@/screens/Devices';
 import { NotificationDetailScreen } from '@/screens/Notifications';
 import { SplashScreen } from '@/screens/Splash/SplashScreen';
-import { DirectChatScreen, HomeChatScreen } from '@/screens/Messaging';
+import {
+  DirectChatScreen,
+  HomeChatScreen,
+  MessagingScreen,
+} from '@/screens/Messaging';
 import { HomeDetailScreen } from '@/screens/Homes';
 import { RoomDetailScreen } from '@/screens/Rooms';
 import { NotificationsScreen } from '@/screens/Notifications';
@@ -184,6 +188,14 @@ export const AppNavigator = ({ navigationRef }: Props) => {
               options={{
                 ...commonScreenOptions,
                 title: 'Alarm',
+              }}
+            />
+            <Stack.Screen
+              name="Messaging"
+              component={MessagingScreen}
+              options={{
+                ...commonScreenOptions,
+                title: 'Pesan',
               }}
             />
           </>

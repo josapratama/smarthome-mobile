@@ -1,60 +1,41 @@
 import React from 'react';
-import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {AppColors} from '@/theme';
+import { AppColors } from '@/theme';
 
 type Props = {
   colors: AppColors;
-  isProfileActive: boolean;
-  onProfile: () => void;
   onLogout: () => void;
 };
 
-export const DrawerFooter = ({
-  colors,
-  isProfileActive,
-  onProfile,
-  onLogout,
-}: Props) => (
-  <View style={styles.container}>
+export const DrawerFooter = ({ colors, onLogout }: Props) => (
+  <View style={[styles.container, { borderTopColor: colors.cardBorder }]}>
     <TouchableOpacity
       style={[
-        styles.item,
-        {backgroundColor: isProfileActive ? colors.primary : 'transparent'},
+        styles.logoutBtn,
+        {
+          backgroundColor: `${colors.error}10`,
+          borderColor: `${colors.error}25`,
+        },
       ]}
-      onPress={onProfile}>
-      <Icon
-        name="account"
-        size={20}
-        color={isProfileActive ? '#ffffff' : colors.text}
-      />
-      <Text
-        style={[
-          styles.label,
-          {color: isProfileActive ? '#ffffff' : colors.text},
-        ]}>
-        Profil
-      </Text>
-    </TouchableOpacity>
-
-    <TouchableOpacity
-      style={[styles.logoutBtn, {backgroundColor: colors.dangerBg}]}
-      onPress={onLogout}>
-      <Icon name="logout" size={20} color={colors.danger} />
-      <Text style={[styles.label, {color: colors.danger}]}>Keluar</Text>
+      onPress={onLogout}
+      activeOpacity={0.8}
+    >
+      <View
+        style={[styles.logoutIcon, { backgroundColor: `${colors.error}15` }]}
+      >
+        <Icon name="logout" size={18} color={colors.error} />
+      </View>
+      <Text style={[styles.logoutText, { color: colors.error }]}>Keluar</Text>
     </TouchableOpacity>
   </View>
 );
 
 const styles = StyleSheet.create({
-  container: {paddingHorizontal: 12, paddingVertical: 12, gap: 8},
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 12,
+  container: {
+    paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderTopWidth: 1,
   },
   logoutBtn: {
     flexDirection: 'row',
@@ -62,7 +43,15 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: 12,
+    borderWidth: 1,
   },
-  label: {fontSize: 14, fontWeight: '600'},
+  logoutIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoutText: { fontSize: 14, fontWeight: '700' },
 });
