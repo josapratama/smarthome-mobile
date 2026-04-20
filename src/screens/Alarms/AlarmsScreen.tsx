@@ -34,13 +34,20 @@ function AlarmCard({
 }: {
   alarm: Alarm;
   colors: any;
-  onAck: (id: number) => void;
-  onResolve: (id: number) => void;
+  onAck: (id: number, homeId: number) => void;
+  onResolve: (id: number, homeId: number) => void;
   isLoading: boolean;
 }) {
   const cfg = SEVERITY_CONFIG[alarm.severity];
   const isOpen = alarm.status === 'OPEN';
   const isAcked = alarm.status === 'ACKED';
+
+  const statusColor =
+    alarm.status === 'RESOLVED'
+      ? '#10b981'
+      : alarm.status === 'ACKED'
+      ? '#3b82f6'
+      : cfg.color;
 
   return (
     <View
@@ -74,31 +81,9 @@ function AlarmCard({
           </Text>
         </View>
         <View
-          style={[
-            styles.statusBadge,
-            {
-              backgroundColor:
-                alarm.status === 'RESOLVED'
-                  ? '#10b98120'
-                  : alarm.status === 'ACKED'
-                  ? '#3b82f620'
-                  : `${cfg.color}20`,
-            },
-          ]}
+          style={[styles.statusBadge, { backgroundColor: `${statusColor}20` }]}
         >
-          <Text
-            style={[
-              styles.statusText,
-              {
-                color:
-                  alarm.status === 'RESOLVED'
-                    ? '#10b981'
-                    : alarm.status === 'ACKED'
-                    ? '#3b82f6'
-                    : cfg.color,
-              },
-            ]}
-          >
+          <Text style={[styles.statusText, { color: statusColor }]}>
             {alarm.status === 'RESOLVED'
               ? 'Selesai'
               : alarm.status === 'ACKED'
@@ -112,23 +97,19 @@ function AlarmCard({
         <View style={[styles.actions, { borderTopColor: colors.cardBorder }]}>
           {isOpen && (
             <TouchableOpacity
-              style={[styles.actionBtn, { borderColor: '#3b82f6' }]}
-              onPress={() => onAck(alarm.id)}
+              style={[styles.actionBtn, styles.actionBtnAck]}
+              onPress={() => onAck(alarm.id, alarm.homeId)}
               disabled={isLoading}
             >
-              <Text style={[styles.actionText, { color: '#3b82f6' }]}>
-                Akui
-              </Text>
+              <Text style={styles.actionTextAck}>Akui</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity
-            style={[styles.actionBtn, { borderColor: '#10b981' }]}
-            onPress={() => onResolve(alarm.id)}
+            style={[styles.actionBtn, styles.actionBtnResolve]}
+            onPress={() => onResolve(alarm.id, alarm.homeId)}
             disabled={isLoading}
           >
-            <Text style={[styles.actionText, { color: '#10b981' }]}>
-              Selesaikan
-            </Text>
+            <Text style={styles.actionTextResolve}>Selesaikan</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -152,13 +133,15 @@ export const AlarmsScreen = () => {
   });
 
   const ackMutation = useMutation({
-    mutationFn: alarmsApi.acknowledge,
+    mutationFn: ({ id, homeId }: { id: number; homeId: number }) =>
+      alarmsApi.acknowledge(id, homeId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['alarms'] }),
     onError: () => Alert.alert('Error', 'Gagal mengakui alarm'),
   });
 
   const resolveMutation = useMutation({
-    mutationFn: alarmsApi.resolve,
+    mutationFn: ({ id, homeId }: { id: number; homeId: number }) =>
+      alarmsApi.resolve(id, homeId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['alarms'] }),
     onError: () => Alert.alert('Error', 'Gagal menyelesaikan alarm'),
   });
@@ -189,10 +172,8 @@ export const AlarmsScreen = () => {
             key={f.key}
             style={[
               styles.filterBtn,
-              filter === f.key && {
-                borderBottomColor: colors.primary,
-                borderBottomWidth: 2,
-              },
+              filter === f.key && styles.filterBtnActive,
+              filter === f.key && { borderBottomColor: colors.primary },
             ]}
             onPress={() => setFilter(f.key)}
           >
@@ -212,6 +193,22 @@ export const AlarmsScreen = () => {
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
+      ) : alarmsQuery.isError ? (
+        <View style={styles.center}>
+          <Icon name="alert-circle-outline" size={56} color="#ef4444" />
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            Gagal memuat alarm
+          </Text>
+          <Text style={[styles.emptyHint, { color: colors.textMuted }]}>
+            {String(alarmsQuery.error)}
+          </Text>
+          <TouchableOpacity
+            style={[styles.retryBtn, { backgroundColor: colors.primary }]}
+            onPress={() => alarmsQuery.refetch()}
+          >
+            <Text style={styles.retryText}>Coba Lagi</Text>
+          </TouchableOpacity>
+        </View>
       ) : (
         <FlatList
           data={alarms}
@@ -228,8 +225,8 @@ export const AlarmsScreen = () => {
             <AlarmCard
               alarm={item}
               colors={colors}
-              onAck={id => ackMutation.mutate(id)}
-              onResolve={id => resolveMutation.mutate(id)}
+              onAck={(id, homeId) => ackMutation.mutate({ id, homeId })}
+              onResolve={(id, homeId) => resolveMutation.mutate({ id, homeId })}
               isLoading={isLoading}
             />
           )}
@@ -258,7 +255,7 @@ export const AlarmsScreen = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   filterBar: {
     flexDirection: 'row',
     borderBottomWidth: 1,
@@ -267,6 +264,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     alignItems: 'center',
+  },
+  filterBtnActive: {
+    borderBottomWidth: 2,
   },
   filterText: { fontSize: 14, fontWeight: '600' },
   list: { padding: 16, gap: 12 },
@@ -314,12 +314,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
   },
-  actionText: { fontSize: 13, fontWeight: '700' },
+  actionBtnAck: { borderColor: '#3b82f6' },
+  actionBtnResolve: { borderColor: '#10b981' },
+  actionTextAck: { fontSize: 13, fontWeight: '700', color: '#3b82f6' },
+  actionTextResolve: { fontSize: 13, fontWeight: '700', color: '#10b981' },
   empty: {
     alignItems: 'center',
     paddingTop: 60,
     gap: 8,
   },
   emptyText: { fontSize: 16, fontWeight: '600' },
-  emptyHint: { fontSize: 13 },
+  emptyHint: { fontSize: 13, textAlign: 'center', paddingHorizontal: 32 },
+  retryBtn: {
+    marginTop: 8,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  retryText: { color: '#fff', fontWeight: '700', fontSize: 14 },
 });
