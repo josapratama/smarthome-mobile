@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { HomeSummary } from '@/services/dashboard';
+import { HomeSummary, DeviceSummary } from '@/services/dashboard';
 import { AppColors } from '@/theme';
 import { DeviceSensorBadge } from './DeviceSensorBadge';
+import { RelayDotGrid } from './RelayDotGrid';
 
 type Props = {
   home: HomeSummary;
@@ -12,8 +13,36 @@ type Props = {
   onDevicePress?: (deviceId: number) => void;
 };
 
+// Device types that are primarily relay/actuator (no sensor readings to show)
+const RELAY_DEVICE_TYPES = new Set(['LIGHT', 'FAN', 'BELL', 'DOOR', 'OTHER']);
+
+// Device types that have sensor readings
+const SENSOR_DEVICE_TYPES = new Set([
+  'SENSOR_NODE',
+  'ENERGY_MONITOR',
+  'POWER_METER',
+]);
+
+function isRelayDevice(device: DeviceSummary): boolean {
+  // If it has no sensor readings and is a relay-type device
+  if (RELAY_DEVICE_TYPES.has(device.deviceType)) return true;
+  // If it's not a known sensor type and has no readings, treat as relay
+  if (
+    !SENSOR_DEVICE_TYPES.has(device.deviceType) &&
+    (!device.sensorReadings || device.sensorReadings.length === 0)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export const HomeCard = ({ home, colors, onPress, onDevicePress }: Props) => {
-  const sensorDevices = home.devices ?? [];
+  const allDevices = home.devices ?? [];
+
+  const sensorDevices = allDevices.filter(d => !isRelayDevice(d));
+  const relayDevices = allDevices.filter(d => isRelayDevice(d));
+
+  const hasDevices = allDevices.length > 0;
 
   return (
     <TouchableOpacity
@@ -93,17 +122,55 @@ export const HomeCard = ({ home, colors, onPress, onDevicePress }: Props) => {
         )}
       </View>
 
-      {/* Sensor device badges */}
-      {sensorDevices.length > 0 && (
-        <View style={[styles.sensors, { borderTopColor: colors.cardBorder }]}>
-          {sensorDevices.map(device => (
-            <DeviceSensorBadge
-              key={device.id}
-              device={device}
-              colors={colors}
-              onPress={() => onDevicePress?.(device.id)}
-            />
-          ))}
+      {/* Device sections */}
+      {hasDevices && (
+        <View
+          style={[styles.devicesSection, { borderTopColor: colors.cardBorder }]}
+        >
+          {/* Sensor devices */}
+          {sensorDevices.length > 0 && (
+            <View style={styles.deviceGroup}>
+              <View style={styles.groupHeader}>
+                <Icon name="chip" size={11} color={colors.textMuted} />
+                <Text style={[styles.groupLabel, { color: colors.textMuted }]}>
+                  SENSOR
+                </Text>
+              </View>
+              {sensorDevices.map(device => (
+                <DeviceSensorBadge
+                  key={device.id}
+                  device={device}
+                  colors={colors}
+                  onPress={() => onDevicePress?.(device.id)}
+                />
+              ))}
+            </View>
+          )}
+
+          {/* Relay / actuator devices */}
+          {relayDevices.length > 0 && (
+            <View
+              style={[
+                styles.deviceGroup,
+                sensorDevices.length > 0 && styles.deviceGroupSpaced,
+              ]}
+            >
+              <View style={styles.groupHeader}>
+                <Icon name="toggle-switch" size={11} color={colors.textMuted} />
+                <Text style={[styles.groupLabel, { color: colors.textMuted }]}>
+                  AKTUATOR
+                </Text>
+              </View>
+              {relayDevices.map(device => (
+                <RelayDotGrid
+                  key={device.id}
+                  device={device}
+                  colors={colors}
+                  onPress={() => onDevicePress?.(device.id)}
+                />
+              ))}
+            </View>
+          )}
         </View>
       )}
     </TouchableOpacity>
@@ -136,13 +203,25 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 14, fontWeight: '700' },
   statLabel: { fontSize: 11 },
   divider: { width: 1, height: 16 },
-  sensors: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+
+  // Device sections
+  devicesSection: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'transparent',
+    gap: 6,
+  },
+  deviceGroup: { gap: 6 },
+  deviceGroupSpaced: { marginTop: 10 },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 2,
+  },
+  groupLabel: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
 });

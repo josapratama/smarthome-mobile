@@ -192,10 +192,7 @@ export const DashboardScreen = () => {
                 })
               }
               onDevicePress={deviceId =>
-                navigation.navigate('Devices', {
-                  screen: 'DeviceDetail',
-                  params: { deviceId },
-                })
+                navigation.navigate('DeviceDetail', { deviceId })
               }
             />
           ))
