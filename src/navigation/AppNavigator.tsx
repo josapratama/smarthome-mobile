@@ -1,27 +1,28 @@
 import React from 'react';
-import {NavigationContainer} from '@react-navigation/native';
-import {createNativeStackNavigator} from '@react-navigation/native-stack';
-import {useAuthStore} from '@/store/authStore';
-import {useAppColors} from '@/theme';
-import {OnboardingScreen} from '@/screens/Onboarding';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useAuthStore } from '@/store/authStore';
+import { useAppColors } from '@/theme';
+import { OnboardingScreen } from '@/screens/Onboarding';
 import {
   LoginScreen,
   RegisterScreen,
   ForgotPasswordScreen,
 } from '@/screens/auth';
-import {DeviceDetailScreen} from '@/screens/Devices';
-import {NotificationDetailScreen} from '@/screens/Notifications';
-import {SplashScreen} from '@/screens/Splash/SplashScreen';
-import {DirectChatScreen, HomeChatScreen} from '@/screens/Messaging';
-import {HomeDetailScreen} from '@/screens/Homes';
-import {RoomDetailScreen} from '@/screens/Rooms';
-import {NotificationsScreen} from '@/screens/Notifications';
-import {AutomationsScreen} from '@/screens/Automations';
-import {FAQScreen} from '@/screens/FAQ';
-import {ChatScreen} from '@/screens/Chat';
-import {AppInfoScreen} from '@/screens/AppInfo';
-import {SettingsScreen} from '@/screens/Settings';
-import {DrawerNavigator} from './DrawerNavigator';
+import { DeviceDetailScreen } from '@/screens/Devices';
+import { NotificationDetailScreen } from '@/screens/Notifications';
+import { SplashScreen } from '@/screens/Splash/SplashScreen';
+import { DirectChatScreen, HomeChatScreen } from '@/screens/Messaging';
+import { HomeDetailScreen } from '@/screens/Homes';
+import { RoomDetailScreen } from '@/screens/Rooms';
+import { NotificationsScreen } from '@/screens/Notifications';
+import { AutomationsScreen } from '@/screens/Automations';
+import { FAQScreen } from '@/screens/FAQ';
+import { ChatScreen } from '@/screens/Chat';
+import { AppInfoScreen } from '@/screens/AppInfo';
+import { SettingsScreen } from '@/screens/Settings';
+import { DrawerNavigator } from './DrawerNavigator';
+import { AlarmsScreen } from '@/screens/Alarms';
 
 const Stack = createNativeStackNavigator();
 
@@ -29,7 +30,7 @@ type Props = {
   navigationRef?: React.MutableRefObject<any>;
 };
 
-export const AppNavigator = ({navigationRef}: Props) => {
+export const AppNavigator = ({ navigationRef }: Props) => {
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
   const isInitializing = useAuthStore(state => state.isInitializing);
   const colors = useAppColors();
@@ -50,24 +51,24 @@ export const AppNavigator = ({navigationRef}: Props) => {
       notification: colors.error,
     },
     fonts: {
-      regular: {fontFamily: 'sans-serif', fontWeight: 'normal' as const},
-      medium: {fontFamily: 'sans-serif-medium', fontWeight: '500' as const},
-      bold: {fontFamily: 'sans-serif', fontWeight: 'bold' as const},
-      heavy: {fontFamily: 'sans-serif', fontWeight: '900' as const},
+      regular: { fontFamily: 'sans-serif', fontWeight: 'normal' as const },
+      medium: { fontFamily: 'sans-serif-medium', fontWeight: '500' as const },
+      bold: { fontFamily: 'sans-serif', fontWeight: 'bold' as const },
+      heavy: { fontFamily: 'sans-serif', fontWeight: '900' as const },
     },
   };
 
   const commonScreenOptions = {
     headerShown: true,
-    headerStyle: {backgroundColor: colors.card},
+    headerStyle: { backgroundColor: colors.card },
     headerTintColor: colors.text,
-    headerTitleStyle: {fontWeight: '700' as const},
+    headerTitleStyle: { fontWeight: '700' as const },
     headerShadowVisible: false, // Modern flat look
   };
 
   return (
     <NavigationContainer theme={navTheme} ref={navigationRef}>
-      <Stack.Navigator screenOptions={{headerShown: false}}>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
         {!isAuthenticated ? (
           <>
             <Stack.Screen name="Onboarding" component={OnboardingScreen} />
@@ -100,7 +101,7 @@ export const AppNavigator = ({navigationRef}: Props) => {
             <Stack.Screen
               name="DirectChat"
               component={DirectChatScreen}
-              options={({route}: any) => ({
+              options={({ route }: any) => ({
                 ...commonScreenOptions,
                 title: route.params?.recipientName ?? 'Pesan',
               })}
@@ -108,7 +109,7 @@ export const AppNavigator = ({navigationRef}: Props) => {
             <Stack.Screen
               name="HomeChat"
               component={HomeChatScreen}
-              options={({route}: any) => ({
+              options={({ route }: any) => ({
                 ...commonScreenOptions,
                 title: route.params?.homeName ?? 'Chat Rumah',
               })}
@@ -164,7 +165,7 @@ export const AppNavigator = ({navigationRef}: Props) => {
             <Stack.Screen
               name="HomeDetail"
               component={HomeDetailScreen}
-              options={({route}: any) => ({
+              options={({ route }: any) => ({
                 ...commonScreenOptions,
                 title: route.params?.homeName ?? 'Detail Rumah',
               })}
@@ -172,10 +173,18 @@ export const AppNavigator = ({navigationRef}: Props) => {
             <Stack.Screen
               name="RoomDetail"
               component={RoomDetailScreen}
-              options={({route}: any) => ({
+              options={({ route }: any) => ({
                 ...commonScreenOptions,
                 title: route.params?.roomName ?? 'Detail Ruangan',
               })}
+            />
+            <Stack.Screen
+              name="Alarms"
+              component={AlarmsScreen}
+              options={{
+                ...commonScreenOptions,
+                title: 'Alarm',
+              }}
             />
           </>
         )}

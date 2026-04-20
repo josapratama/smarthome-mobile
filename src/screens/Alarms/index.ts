@@ -1,0 +1,1 @@
+export { AlarmsScreen } from './AlarmsScreen';
