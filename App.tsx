@@ -1,7 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import './src/global.css';
-import { StatusBar, View } from 'react-native';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AppState, StatusBar, View } from 'react-native';
+import {
+  QueryClient,
+  QueryClientProvider,
+  focusManager,
+} from '@tanstack/react-query';
 import { AppNavigator } from '@/navigation/AppNavigator';
 import { useThemeStore } from '@/store/themeStore';
 import { useAuthStore } from '@/store/authStore';
@@ -13,11 +17,22 @@ import {
 } from '@/services/pushNotification';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+// React Native tidak punya window focus event — hubungkan AppState ke focusManager
+// agar React Query refetch saat app kembali ke foreground
+focusManager.setEventListener(onFocus => {
+  const sub = AppState.addEventListener('change', state => {
+    onFocus(state === 'active');
+  });
+  return () => sub.remove();
+});
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
-      staleTime: 5 * 60 * 1000,
+      // 30 detik — cukup untuk tidak spam request, tapi data tidak terlalu basi
+      // saat app kembali ke foreground, focusManager akan trigger refetch otomatis
+      staleTime: 30 * 1000,
     },
   },
 });

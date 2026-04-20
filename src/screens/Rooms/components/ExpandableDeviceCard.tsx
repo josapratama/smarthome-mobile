@@ -41,7 +41,6 @@ export const ExpandableDeviceCard = ({
     queryKey: ['channels', device.id],
     queryFn: () => devicesApi.getChannels(device.id),
     enabled: expanded && !isEnergyMonitor,
-    staleTime: 10_000,
   });
 
   const controlMutation = useMutation({
