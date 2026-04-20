@@ -1,27 +1,27 @@
-import React, {useRef, useState, useLayoutEffect} from 'react';
-import {View, ScrollView, Dimensions, TouchableOpacity} from 'react-native';
-import {useRoute, useNavigation} from '@react-navigation/native';
-import {useAppColors} from '@/theme';
-import {useAuthStore} from '@/store/authStore';
-import {useQuery} from '@tanstack/react-query';
+import React, { useRef, useState, useLayoutEffect } from 'react';
+import { View, ScrollView, Dimensions, TouchableOpacity } from 'react-native';
+import { useRoute, useNavigation } from '@react-navigation/native';
+import { useAppColors } from '@/theme';
+import { useAuthStore } from '@/store/authStore';
+import { useQuery } from '@tanstack/react-query';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {homesApi} from '@/services/homes';
-import {homeChatApi} from '@/services/messaging';
-import {StatsBar} from './components/StatsBar';
-import {HomeTabBar, HomeTab} from './components/HomeTabBar';
-import {RoomsTab} from './components/RoomsTab';
-import {MembersTab} from './components/MembersTab';
-import {styles} from './homeDetail.styles';
+import { homesApi } from '@/services/homes';
+import { homeChatApi } from '@/services/messaging';
+import { StatsBar } from './components/StatsBar';
+import { HomeTabBar, HomeTab } from './components/HomeTabBar';
+import { RoomsTab } from './components/RoomsTab';
+import { MembersTab } from './components/MembersTab';
+import { TariffSettingsTab } from './components/TariffSettingsTab';
+import { styles } from './homeDetail.styles';
 
-const TABS: HomeTab[] = ['rooms', 'members'];
-const {width: SCREEN_WIDTH} = Dimensions.get('window');
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export const HomeDetailScreen = () => {
   const colors = useAppColors();
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const user = useAuthStore(state => state.user);
-  const {homeId, homeName} = route.params as {
+  const { homeId, homeName } = route.params as {
     homeId: number;
     homeName?: string;
   };
@@ -29,25 +29,36 @@ export const HomeDetailScreen = () => {
   const [activeTab, setActiveTab] = useState<HomeTab>('rooms');
   const scrollRef = useRef<ScrollView>(null);
 
-  const {data: rooms = []} = useQuery({
+  const { data: rooms = [] } = useQuery({
     queryKey: ['rooms', homeId],
     queryFn: () => homesApi.getRooms(homeId),
   });
 
-  const {data: members = []} = useQuery({
+  const { data: members = [] } = useQuery({
     queryKey: ['members', homeId],
     queryFn: () => homesApi.getMembers(homeId),
   });
 
   const activeMembers = members.filter(m => m.status === 'ACTIVE').length;
 
+  // Cek apakah user adalah owner home ini
+  const isOwner =
+    members.find(m => m.userId === user?.id)?.roleInHome === 'OWNER' ||
+    // Fallback: cek dari homes list jika belum ada di members
+    false;
+
+  // Tabs yang tersedia tergantung role
+  const TABS: HomeTab[] = isOwner
+    ? ['rooms', 'members', 'tariff']
+    : ['rooms', 'members'];
+
   // Header: chat button
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
         <TouchableOpacity
-          style={{paddingHorizontal: 12, paddingVertical: 8, marginRight: 4}}
-          hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}
+          style={{ paddingHorizontal: 12, paddingVertical: 8, marginRight: 4 }}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={async () => {
             try {
               const conv = await homeChatApi.getConversations();
@@ -59,7 +70,6 @@ export const HomeDetailScreen = () => {
                   homeName: homeName ?? existing.home.name,
                 });
               } else {
-                // Trigger creation by sending first message — navigate with homeId
                 navigation.navigate('HomeChat', {
                   conversationId: 0,
                   homeId,
@@ -73,7 +83,8 @@ export const HomeDetailScreen = () => {
                 homeName: homeName ?? 'Chat Rumah',
               });
             }
-          }}>
+          }}
+        >
           <Icon name="message-text-outline" size={22} color={colors.primary} />
         </TouchableOpacity>
       ),
@@ -82,7 +93,7 @@ export const HomeDetailScreen = () => {
 
   const handleTabChange = (tab: HomeTab) => {
     const index = TABS.indexOf(tab);
-    scrollRef.current?.scrollTo({x: index * SCREEN_WIDTH, animated: true});
+    scrollRef.current?.scrollTo({ x: index * SCREEN_WIDTH, animated: true });
     setActiveTab(tab);
   };
 
@@ -93,7 +104,7 @@ export const HomeDetailScreen = () => {
   };
 
   return (
-    <View style={[styles.container, {backgroundColor: colors.background}]}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <StatsBar
         roomCount={rooms.length}
         memberCount={activeMembers}
@@ -102,6 +113,7 @@ export const HomeDetailScreen = () => {
       <HomeTabBar
         activeTab={activeTab}
         colors={colors}
+        isOwner={isOwner}
         onTabChange={handleTabChange}
       />
 
@@ -112,20 +124,29 @@ export const HomeDetailScreen = () => {
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={16}
         onMomentumScrollEnd={handleScroll}
-        style={{flex: 1}}>
-        <View style={{width: SCREEN_WIDTH, flex: 1}}>
+        style={{ flex: 1 }}
+      >
+        {/* Tab: Ruangan */}
+        <View style={{ width: SCREEN_WIDTH, flex: 1 }}>
           <RoomsTab homeId={homeId} colors={colors} />
         </View>
-        <View style={{width: SCREEN_WIDTH, flex: 1}}>
+
+        {/* Tab: Anggota */}
+        <View style={{ width: SCREEN_WIDTH, flex: 1 }}>
           <MembersTab
             homeId={homeId}
             currentUserId={user?.id}
             colors={colors}
           />
         </View>
+
+        {/* Tab: Tarif (owner only) */}
+        {isOwner && (
+          <View style={{ width: SCREEN_WIDTH, flex: 1 }}>
+            <TariffSettingsTab homeId={homeId} colors={colors} />
+          </View>
+        )}
       </ScrollView>
     </View>
   );
 };
-
-

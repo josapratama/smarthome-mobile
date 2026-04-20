@@ -1,29 +1,25 @@
 import React from 'react';
-import { Platform} from 'react-native';
-import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import { Platform } from 'react-native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {useAppColors} from '@/theme';
-import {DashboardScreen} from '@/screens/Dashboard';
-import {DevicesScreen} from '@/screens/Devices';
-import {HomesScreen} from '@/screens/Homes';
-import {EnergyScreen} from '@/screens/Energy';
-import {ProfileScreen} from '@/screens/Profile';
-import {NotificationButton} from './NotificationButton';
-import {DrawerToggleButton} from './DrawerToggleButton';
-import {EnergyMenuButton} from '@/screens/Energy/components/EnergyMenuButton';
+import { useAppColors } from '@/theme';
+import { DashboardScreen } from '@/screens/Dashboard';
+import { DevicesScreen } from '@/screens/Devices';
+import { HomesScreen } from '@/screens/Homes';
+import { EnergyScreen } from '@/screens/Energy';
+import { ProfileScreen } from '@/screens/Profile';
+import { NotificationButton } from './NotificationButton';
+import { DrawerToggleButton } from './DrawerToggleButton';
 
 const Tab = createBottomTabNavigator();
 
 const tabIcon =
   (name: string) =>
-  ({color, focused}: {color: string; focused: boolean}) => (
-    <Icon name={name} size={focused ? 26 : 24} color={color} />
-  );
+  ({ color, focused }: { color: string; focused: boolean }) =>
+    <Icon name={name} size={focused ? 26 : 24} color={color} />;
 
 export const MainTabNavigator = () => {
   const colors = useAppColors();
-  const insets = useSafeAreaInsets();
 
   const sharedOptions = {
     headerStyle: {
@@ -32,7 +28,7 @@ export const MainTabNavigator = () => {
       shadowOpacity: 0.1,
     },
     headerTintColor: colors.text,
-    headerTitleStyle: {fontWeight: '700' as const, fontSize: 18},
+    headerTitleStyle: { fontWeight: '700' as const, fontSize: 18 },
     headerLeft: () => <DrawerToggleButton />,
     headerRight: () => null, // default: tidak ada icon di kanan
   };
@@ -48,20 +44,22 @@ export const MainTabNavigator = () => {
           backgroundColor: colors.card,
           borderTopColor: colors.cardBorder,
           borderTopWidth: 1,
-          height: Platform.OS === 'android' ? 70 : 85,
-          paddingBottom: Platform.OS === 'android' ? 10 : insets.bottom,
-          paddingTop: 10,
+          height: Platform.OS === 'android' ? 70 : 80,
+        },
+        tabBarItemStyle: {
+          paddingTop: 0,
+          paddingBottom: 22,
         },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
-          paddingBottom: 5,
         },
         tabBarIconStyle: {
           marginBottom: 2,
         },
         tabBarHideOnKeyboard: true,
-      }}>
+      }}
+    >
       {/* ── Visible tabs ─────────────────────────────────────────── */}
       <Tab.Screen
         name="Dashboard"
@@ -101,7 +99,6 @@ export const MainTabNavigator = () => {
           title: 'Energi',
           tabBarLabel: 'Energi',
           tabBarIcon: tabIcon('lightning-bolt'),
-          headerRight: () => <EnergyMenuButton />,
         }}
       />
       <Tab.Screen

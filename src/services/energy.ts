@@ -196,11 +196,31 @@ export const energyApi = {
     return res.data?.predictions ?? [];
   },
 
-  getCost: async (): Promise<{ costPerKwh: number; currency: string }> => {
+  getCost: async (): Promise<{
+    costPerKwh: number;
+    currency: string;
+    selectedTariffKey: string | null;
+    tariffDescription: string | null;
+    tariffNotSet: boolean;
+  }> => {
     const res = await api.get<{
-      data: { costPerKwh: number; currency: string };
+      data: {
+        costPerKwh: number;
+        currency: string;
+        selectedTariffKey: string | null;
+        tariffDescription: string | null;
+        tariffNotSet: boolean;
+      };
     }>('/energy-cost');
-    return res.data ?? { costPerKwh: 0, currency: 'IDR' };
+    return (
+      res.data ?? {
+        costPerKwh: 0,
+        currency: 'IDR',
+        selectedTariffKey: null,
+        tariffDescription: null,
+        tariffNotSet: false,
+      }
+    );
   },
 
   getHomeTariff: async (homeId: number): Promise<HomeTariff> => {
