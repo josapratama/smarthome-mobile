@@ -1,0 +1,1 @@
+export {AppInfoScreen} from './AppInfoScreen';

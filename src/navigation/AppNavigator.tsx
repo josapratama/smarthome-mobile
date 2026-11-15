@@ -1,154 +1,201 @@
-import React from "react";
-import { NavigationContainer } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import Icon from "react-native-vector-icons/MaterialCommunityIcons";
-import { useAuthStore } from "@/store/authStore";
-import { useThemeStore } from "@/store/themeStore";
-import { LoginScreen } from "@/screens/LoginScreen";
-import { HomeScreen } from "@/screens/HomeScreen";
-import { DeviceDetailScreen } from "@/screens/DeviceDetailScreen";
-import { SettingsScreen } from "@/screens/SettingsScreen";
-import { RoomsScreen } from "@/screens/RoomsScreen";
-import { ScenesScreen } from "@/screens/ScenesScreen";
-import { AutomationsScreen } from "@/screens/AutomationsScreen";
-import { NotificationsScreen } from "@/screens/NotificationsScreen";
-import { ProfileScreen } from "@/screens/ProfileScreen";
-import { RootStackParamList } from "@/types";
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useAuthStore } from '@/store/authStore';
+import { useAppColors } from '@/theme';
+import { OnboardingScreen } from '@/screens/Onboarding';
+import {
+  LoginScreen,
+  RegisterScreen,
+  ForgotPasswordScreen,
+} from '@/screens/auth';
+import { DeviceDetailScreen } from '@/screens/Devices';
+import { NotificationDetailScreen } from '@/screens/Notifications';
+import { SplashScreen } from '@/screens/Splash/SplashScreen';
+import {
+  DirectChatScreen,
+  HomeChatScreen,
+  MessagingScreen,
+} from '@/screens/Messaging';
+import { HomeDetailScreen } from '@/screens/Homes';
+import { RoomDetailScreen } from '@/screens/Rooms';
+import { NotificationsScreen } from '@/screens/Notifications';
+import { AutomationsScreen } from '@/screens/Automations';
+import { FAQScreen } from '@/screens/FAQ';
+import { ChatScreen } from '@/screens/Chat';
+import { AppInfoScreen } from '@/screens/AppInfo';
+import { SettingsScreen } from '@/screens/Settings';
+import { DrawerNavigator } from './DrawerNavigator';
+import { AlarmsScreen } from '@/screens/Alarms';
 
-const Stack = createNativeStackNavigator<RootStackParamList>();
-const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
 
-const MainTabs = () => {
-  const isDark = useThemeStore((state) => state.isDark);
-
-  return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: true,
-        headerStyle: {
-          backgroundColor: isDark ? "#1f2937" : "#ffffff",
-          elevation: 2,
-          shadowOpacity: 0.1,
-        },
-        headerTintColor: isDark ? "#f3f4f6" : "#111827",
-        headerTitleStyle: {
-          fontWeight: "600",
-          fontSize: 18,
-        },
-        tabBarActiveTintColor: "#3b82f6",
-        tabBarInactiveTintColor: isDark ? "#9ca3af" : "#6b7280",
-        tabBarStyle: {
-          backgroundColor: isDark ? "#1f2937" : "#ffffff",
-          borderTopColor: isDark ? "#374151" : "#e5e7eb",
-        },
-      }}
-    >
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{
-          tabBarLabel: "Home",
-          headerTitle: "Smart Home",
-          tabBarIcon: ({ color, size }) => (
-            <Icon name="home" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Rooms"
-        component={RoomsScreen}
-        options={{
-          tabBarLabel: "Rooms",
-          headerTitle: "Rooms",
-          tabBarIcon: ({ color, size }) => (
-            <Icon name="door-open" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Scenes"
-        component={ScenesScreen}
-        options={{
-          tabBarLabel: "Scenes",
-          headerTitle: "Scenes",
-          tabBarIcon: ({ color, size }) => (
-            <Icon name="lightbulb-multiple" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Automations"
-        component={AutomationsScreen}
-        options={{
-          tabBarLabel: "Auto",
-          headerTitle: "Automations",
-          tabBarIcon: ({ color, size }) => (
-            <Icon name="robot" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{
-          tabBarLabel: "Profile",
-          headerTitle: "Profile",
-          tabBarIcon: ({ color, size }) => (
-            <Icon name="account" size={size} color={color} />
-          ),
-        }}
-      />
-    </Tab.Navigator>
-  );
+type Props = {
+  navigationRef?: React.MutableRefObject<any>;
 };
 
-export const AppNavigator = () => {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const isDark = useThemeStore((state) => state.isDark);
+export const AppNavigator = ({ navigationRef }: Props) => {
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const isInitializing = useAuthStore(state => state.isInitializing);
+  const colors = useAppColors();
+
+  // Tampilkan splash screen selama init — cegah flash Onboarding
+  if (isInitializing) {
+    return <SplashScreen />;
+  }
+
+  const navTheme = {
+    dark: colors.isDark,
+    colors: {
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.card,
+      text: colors.text,
+      border: colors.cardBorder,
+      notification: colors.error,
+    },
+    fonts: {
+      regular: { fontFamily: 'sans-serif', fontWeight: 'normal' as const },
+      medium: { fontFamily: 'sans-serif-medium', fontWeight: '500' as const },
+      bold: { fontFamily: 'sans-serif', fontWeight: 'bold' as const },
+      heavy: { fontFamily: 'sans-serif', fontWeight: '900' as const },
+    },
+  };
+
+  const commonScreenOptions = {
+    headerShown: true,
+    headerStyle: { backgroundColor: colors.card },
+    headerTintColor: colors.text,
+    headerTitleStyle: { fontWeight: '700' as const },
+    headerShadowVisible: false, // Modern flat look
+  };
 
   return (
-    <NavigationContainer
-      theme={{
-        dark: isDark,
-        colors: {
-          primary: "#3b82f6",
-          background: isDark ? "#111827" : "#ffffff",
-          card: isDark ? "#1f2937" : "#ffffff",
-          text: isDark ? "#f9fafb" : "#111827",
-          border: isDark ? "#374151" : "#e5e7eb",
-          notification: "#ef4444",
-        },
-      }}
-    >
+    <NavigationContainer theme={navTheme} ref={navigationRef}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {!isAuthenticated ? (
-          <Stack.Screen name="Login" component={LoginScreen} />
+          <>
+            <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="Register" component={RegisterScreen} />
+            <Stack.Screen
+              name="ForgotPassword"
+              component={ForgotPasswordScreen}
+            />
+          </>
         ) : (
           <>
-            <Stack.Screen name="Main" component={MainTabs} />
+            <Stack.Screen name="Root" component={DrawerNavigator} />
             <Stack.Screen
               name="DeviceDetail"
               component={DeviceDetailScreen}
               options={{
-                headerShown: true,
-                title: "Device Details",
-                headerStyle: {
-                  backgroundColor: isDark ? "#1f2937" : "#ffffff",
-                },
-                headerTintColor: isDark ? "#f9fafb" : "#111827",
+                ...commonScreenOptions,
+                title: 'Detail Perangkat',
               }}
+            />
+            <Stack.Screen
+              name="NotificationDetail"
+              component={NotificationDetailScreen}
+              options={{
+                ...commonScreenOptions,
+                title: 'Detail Alarm',
+              }}
+            />
+            <Stack.Screen
+              name="DirectChat"
+              component={DirectChatScreen}
+              options={({ route }: any) => ({
+                ...commonScreenOptions,
+                title: route.params?.recipientName ?? 'Pesan',
+              })}
+            />
+            <Stack.Screen
+              name="HomeChat"
+              component={HomeChatScreen}
+              options={({ route }: any) => ({
+                ...commonScreenOptions,
+                title: route.params?.homeName ?? 'Chat Rumah',
+              })}
             />
             <Stack.Screen
               name="Notifications"
               component={NotificationsScreen}
               options={{
-                headerShown: true,
-                title: "Notifications",
-                headerStyle: {
-                  backgroundColor: isDark ? "#1f2937" : "#ffffff",
-                },
-                headerTintColor: isDark ? "#f9fafb" : "#111827",
+                ...commonScreenOptions,
+                title: 'Notifikasi',
+              }}
+            />
+            <Stack.Screen
+              name="Automations"
+              component={AutomationsScreen}
+              options={{
+                ...commonScreenOptions,
+                title: 'Otomasi AI',
+              }}
+            />
+            <Stack.Screen
+              name="FAQ"
+              component={FAQScreen}
+              options={{
+                ...commonScreenOptions,
+                title: 'FAQ',
+              }}
+            />
+            <Stack.Screen
+              name="Chat"
+              component={ChatScreen}
+              options={{
+                ...commonScreenOptions,
+                title: 'Bantuan AI',
+              }}
+            />
+            <Stack.Screen
+              name="AppInfo"
+              component={AppInfoScreen}
+              options={{
+                ...commonScreenOptions,
+                title: 'Info Aplikasi',
+              }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
+              options={{
+                ...commonScreenOptions,
+                title: 'Pengaturan',
+              }}
+            />
+            <Stack.Screen
+              name="HomeDetail"
+              component={HomeDetailScreen}
+              options={({ route }: any) => ({
+                ...commonScreenOptions,
+                title: route.params?.homeName ?? 'Detail Rumah',
+              })}
+            />
+            <Stack.Screen
+              name="RoomDetail"
+              component={RoomDetailScreen}
+              options={({ route }: any) => ({
+                ...commonScreenOptions,
+                title: route.params?.roomName ?? 'Detail Ruangan',
+              })}
+            />
+            <Stack.Screen
+              name="Alarms"
+              component={AlarmsScreen}
+              options={{
+                ...commonScreenOptions,
+                title: 'Alarm',
+              }}
+            />
+            <Stack.Screen
+              name="Messaging"
+              component={MessagingScreen}
+              options={{
+                ...commonScreenOptions,
+                title: 'Pesan',
               }}
             />
           </>

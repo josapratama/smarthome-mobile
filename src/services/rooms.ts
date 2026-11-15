@@ -1,5 +1,5 @@
-import { api } from "./api";
-import { homesApi } from "./homes";
+import {api} from './api';
+import {homesApi} from './homes';
 
 export interface Room {
   id: number;
@@ -9,23 +9,13 @@ export interface Room {
   deletedAt?: string | null;
 }
 
-export interface CreateRoomDto {
-  name: string;
-}
-
-// Cache for homeId to avoid repeated API calls
 let cachedHomeId: number | null = null;
 
 async function getHomeId(): Promise<number> {
-  if (cachedHomeId !== null) {
-    return cachedHomeId;
-  }
-
-  const homes = await homesApi.getAll();
-  if (homes.length === 0) {
-    throw new Error("No homes found. Please create a home first.");
-  }
-
+  if (cachedHomeId !== null) return cachedHomeId;
+  const homes = await homesApi.list();
+  if (!homes.length)
+    throw new Error('No homes found. Please create a home first.');
   cachedHomeId = homes[0].id;
   return cachedHomeId;
 }
@@ -33,33 +23,30 @@ async function getHomeId(): Promise<number> {
 export const roomsApi = {
   getAll: async (): Promise<Room[]> => {
     const homeId = await getHomeId();
-    const response = await api.get(`/homes/${homeId}/rooms`);
-    return Array.isArray(response.data)
-      ? response.data
-      : response.data?.data || [];
+    const res = await api.get<{data: Room[]}>(`/homes/${homeId}/rooms`);
+    return res.data ?? [];
   },
 
   getById: async (id: number): Promise<Room> => {
-    const response = await api.get(`/rooms/${id}`);
-    return response.data?.data || response.data;
+    const res = await api.get<{data: Room}>(`/rooms/${id}`);
+    return res.data;
   },
 
-  create: async (data: CreateRoomDto): Promise<Room> => {
+  create: async (data: {name: string}): Promise<Room> => {
     const homeId = await getHomeId();
-    const response = await api.post(`/homes/${homeId}/rooms`, data);
-    return response.data?.data || response.data;
+    const res = await api.post<{data: Room}>(`/homes/${homeId}/rooms`, data);
+    return res.data;
   },
 
-  update: async (id: number, data: Partial<CreateRoomDto>): Promise<Room> => {
-    const response = await api.patch(`/rooms/${id}`, data);
-    return response.data?.data || response.data;
+  update: async (id: number, data: {name?: string}): Promise<Room> => {
+    const res = await api.patch<{data: Room}>(`/rooms/${id}`, data);
+    return res.data;
   },
 
   delete: async (id: number): Promise<void> => {
     await api.delete(`/rooms/${id}`);
   },
 
-  // Clear cache when needed (e.g., after logout)
   clearCache: () => {
     cachedHomeId = null;
   },

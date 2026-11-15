@@ -1,167 +1,183 @@
-import axios, { AxiosInstance, AxiosError } from "axios";
-import { storage } from "./storage";
-import { API_BASE_URL, API_PREFIX } from "@env";
+import { storage, storageKeys } from './storage';
+import { API_BASE_URL, API_PREFIX } from '@env';
 
-console.log("🌐 API Configuration:", { API_BASE_URL, API_PREFIX });
+const BASE_URL = `${API_BASE_URL}${API_PREFIX}`;
+console.log('[API] BASE_URL:', BASE_URL);
 
-class ApiService {
-  private client: AxiosInstance;
+// ─── Types ────────────────────────────────────────────────────────────────────
 
-  constructor() {
-    this.client = axios.create({
-      baseURL: `${API_BASE_URL}${API_PREFIX}`,
-      timeout: 10000,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-    // Request interceptor
-    this.client.interceptors.request.use(
-      async (config) => {
-        const token = storage.getString("access_token");
-        if (token) {
-          config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-      },
-      (error) => Promise.reject(error),
-    );
-
-    // Response interceptor
-    this.client.interceptors.response.use(
-      (response) => response,
-      async (error: AxiosError) => {
-        if (error.response?.status === 401) {
-          // Token expired, try refresh
-          const refreshToken = storage.getString("refresh_token");
-          if (refreshToken) {
-            try {
-              const sessionId = storage.getNumber("session_id");
-              const response = await this.refreshToken(
-                sessionId!,
-                refreshToken,
-              );
-
-              storage.set("access_token", response.data.accessToken);
-              storage.set("refresh_token", response.data.refreshToken);
-
-              // Retry original request
-              if (error.config) {
-                error.config.headers.Authorization = `Bearer ${response.data.accessToken}`;
-                return this.client.request(error.config);
-              }
-            } catch (refreshError) {
-              // Refresh failed, logout
-              storage.delete("access_token");
-              storage.delete("refresh_token");
-              storage.delete("session_id");
-              storage.delete("user");
-            }
-          }
-        }
-        return Promise.reject(error);
-      },
-    );
-  }
-
-  // Auth endpoints
-  async login(username: string, password: string) {
-    const response = await this.client.post("/login", { username, password });
-    return response.data;
-  }
-
-  async refreshToken(sessionId: number, refreshToken: string) {
-    const response = await this.client.post("/refresh", {
-      sessionId,
-      refreshToken,
-    });
-    return response.data;
-  }
-
-  async logout(sessionId: number) {
-    const response = await this.client.post("/logout", { sessionId });
-    return response.data;
-  }
-
-  // User endpoints
-  async getMe() {
-    const response = await this.client.get("/me");
-    return response.data;
-  }
-
-  // Devices endpoints
-  async getDevices(homeId?: number) {
-    const response = await this.client.get("/devices", {
-      params: homeId ? { homeId } : undefined,
-    });
-    return response.data;
-  }
-
-  async getDevice(deviceId: number) {
-    const response = await this.client.get(`/devices/${deviceId}`);
-    return response.data;
-  }
-
-  async getDeviceState(deviceId: number) {
-    const response = await this.client.get(`/devices/${deviceId}/state`);
-    return response.data;
-  }
-
-  async sendCommand(
-    deviceId: number,
-    command: string,
-    params?: Record<string, any>,
-  ) {
-    const response = await this.client.post(`/devices/${deviceId}/commands`, {
-      command,
-      params,
-    });
-    return response.data;
-  }
-
-  // Homes endpoints
-  async getHomes() {
-    const response = await this.client.get("/homes");
-    return response.data;
-  }
-
-  async getHome(homeId: number) {
-    const response = await this.client.get(`/homes/${homeId}`);
-    return response.data;
-  }
-
-  // Preferences endpoints
-  async getPreferences() {
-    const response = await this.client.get("/preferences");
-    return response.data;
-  }
-
-  async updatePreferences(preferences: Partial<any>) {
-    const response = await this.client.patch("/preferences", preferences);
-    return response.data;
-  }
-
-  // Generic HTTP methods for other services
-  get(url: string, config?: any) {
-    return this.client.get(url, config);
-  }
-
-  post(url: string, data?: any, config?: any) {
-    return this.client.post(url, data, config);
-  }
-
-  put(url: string, data?: any, config?: any) {
-    return this.client.put(url, data, config);
-  }
-
-  patch(url: string, data?: any, config?: any) {
-    return this.client.patch(url, data, config);
-  }
-
-  delete(url: string, config?: any) {
-    return this.client.delete(url, config);
-  }
+export interface RequestOptions {
+  params?: Record<string, any>;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
 }
 
-export const api = new ApiService();
+// ─── Token helpers ────────────────────────────────────────────────────────────
+
+const getAccessToken = () => {
+  const key = storageKeys.ACCESS_TOKEN;
+  const token = storage.getString(key);
+  console.log(
+    `[API] getAccessToken: key="${key}", token=${token ? 'EXISTS' : 'MISSING'}`,
+  );
+  return token;
+};
+const getRefreshToken = () => storage.getString(storageKeys.REFRESH_TOKEN);
+const getSessionId = () => storage.getNumber(storageKeys.SESSION_ID);
+
+let _onTokenUpdate:
+  | ((accessToken: string, refreshToken: string) => void)
+  | null = null;
+export const setTokenUpdateListener = (
+  fn: (acc: string, ref: string) => void,
+) => {
+  _onTokenUpdate = fn;
+};
+
+const saveTokens = (accessToken: string, refreshToken: string) => {
+  console.log('[API] saveTokens: updating individual keys');
+  storage.set(storageKeys.ACCESS_TOKEN, accessToken);
+  storage.set(storageKeys.REFRESH_TOKEN, refreshToken);
+  _onTokenUpdate?.(accessToken, refreshToken);
+};
+
+const clearTokens = () => {
+  console.log('[API] clearTokens: removing all auth data');
+  storage.delete(storageKeys.ACCESS_TOKEN);
+  storage.delete(storageKeys.REFRESH_TOKEN);
+  storage.delete(storageKeys.SESSION_ID);
+  storage.delete('auth-storage');
+};
+
+// ─── Refresh logic ────────────────────────────────────────────────────────────
+
+let refreshPromise: Promise<string | null> | null = null;
+
+const tryRefresh = (): Promise<string | null> => {
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    try {
+      const refreshToken = getRefreshToken();
+      const sessionId = getSessionId();
+      if (!refreshToken || !sessionId) return null;
+
+      const res = await fetch(`${BASE_URL}/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, refreshToken }),
+      });
+
+      if (!res.ok) throw new Error('Refresh failed');
+      const json = await res.json();
+      const { accessToken: newAccess, refreshToken: newRefresh } = json.data;
+      saveTokens(newAccess, newRefresh);
+      return newAccess as string;
+    } catch {
+      clearTokens();
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+};
+
+// ─── Core request ─────────────────────────────────────────────────────────────
+
+async function request<T = any>(
+  method: Method,
+  path: string,
+  body?: any,
+  opts?: RequestOptions,
+): Promise<T> {
+  let url = `${BASE_URL}${path}`;
+  console.log(`[API] request: ${method} ${path}`);
+
+  if (opts?.params) {
+    const searchParams = new URLSearchParams();
+    Object.entries(opts.params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) {
+        searchParams.append(k, String(v));
+      }
+    });
+    const qs = searchParams.toString();
+    if (qs) url += `?${qs}`;
+  }
+
+  const getHeaders = (token?: string | null) => {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...opts?.headers,
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    return headers;
+  };
+
+  const initialToken = getAccessToken();
+  const init: RequestInit = {
+    method,
+    headers: getHeaders(initialToken),
+    signal: opts?.signal,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  };
+
+  let res = await fetch(url, init);
+  console.log(`[API] response: ${res.status} for ${path}`);
+
+  // Auto-refresh on 401
+  if (res.status === 401) {
+    console.log('[API] 401 detected, attempting refresh...');
+    const newToken = await tryRefresh();
+    if (newToken) {
+      console.log('[API] Refresh successful, retrying request...');
+      res = await fetch(url, {
+        ...init,
+        headers: getHeaders(newToken),
+      });
+      console.log(`[API] retry response: ${res.status} for ${path}`);
+    } else {
+      console.log('[API] Refresh failed or token not found');
+    }
+  }
+
+  if (!res.ok) {
+    let errMsg = `HTTP ${res.status}`;
+    try {
+      const errJson = await res.json();
+      errMsg = errJson?.error ?? errJson?.message ?? errMsg;
+    } catch {
+      // res.json() failed or wasn't JSON
+    }
+    throw new Error(errMsg);
+  }
+
+  // 204 No Content
+  if (res.status === 204) return undefined as T;
+
+  return res.json() as Promise<T>;
+}
+
+// ─── Public API ───────────────────────────────────────────────────────────────
+
+export const api = {
+  get: <T = any>(url: string, opts?: RequestOptions) =>
+    request<T>('GET', url, undefined, opts),
+
+  post: <T = any>(url: string, body?: any, opts?: RequestOptions) =>
+    request<T>('POST', url, body, opts),
+
+  put: <T = any>(url: string, body?: any, opts?: RequestOptions) =>
+    request<T>('PUT', url, body, opts),
+
+  patch: <T = any>(url: string, body?: any, opts?: RequestOptions) =>
+    request<T>('PATCH', url, body, opts),
+
+  delete: <T = any>(url: string, opts?: RequestOptions) =>
+    request<T>('DELETE', url, undefined, opts),
+};

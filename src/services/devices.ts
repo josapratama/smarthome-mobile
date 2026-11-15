@@ -1,9 +1,27 @@
-import { api } from "./api";
+import { api } from './api';
 
-export interface Device {
+export type DeviceType =
+  | 'LIGHT'
+  | 'FAN'
+  | 'BELL'
+  | 'DOOR'
+  | 'SENSOR_NODE'
+  | 'POWER_METER'
+  | 'ENERGY_MONITOR'
+  | 'OTHER';
+
+export type SensorReading = {
+  id: number;
+  metric: string;
+  valueNum: number | null;
+  unit: string | null;
+  timestamp: string;
+};
+
+export type Device = {
   id: number;
   deviceName: string;
-  deviceType: string;
+  deviceType: DeviceType;
   status: boolean;
   roomId: number | null;
   homeId: number;
@@ -13,36 +31,96 @@ export interface Device {
   lastSeenAt: string | null;
   updatedAt: string;
   pairedByUserId: number;
-}
+  sensorReadings?: SensorReading[];
+};
 
-export interface DeviceControl {
-  action: string;
-  value?: any;
-}
+export type ChannelType =
+  | 'RELAY'
+  | 'SENSOR'
+  | 'DIMMER'
+  | 'SERVO'
+  | 'RGB_LED'
+  | 'ANALOG_IN'
+  | 'DIGITAL_IN';
+
+export type Channel = {
+  id: number;
+  deviceId: number;
+  channelNum: number;
+  name: string;
+  type: ChannelType;
+  state: boolean;
+  value: number | null;
+  colorR: number | null;
+  colorG: number | null;
+  colorB: number | null;
+  sensorType: string | null;
+  unit: string | null;
+  icon: string | null;
+  isEnabled: boolean;
+  order: number;
+  updatedAt: string;
+};
+
+export type ChannelStatePayload = {
+  state?: boolean;
+  value?: number;
+  colorR?: number;
+  colorG?: number;
+  colorB?: number;
+};
 
 export const devicesApi = {
-  getAll: async (): Promise<Device[]> => {
-    const response = await api.get("/devices");
-    // Handle both array and object with data property
-    return Array.isArray(response.data)
-      ? response.data
-      : response.data?.data || [];
-  },
-
-  getById: async (id: string): Promise<Device> => {
-    const response = await api.get(`/devices/${id}`);
-    return response.data?.data || response.data;
-  },
-
-  control: async (id: string, control: DeviceControl): Promise<Device> => {
-    const response = await api.post(`/devices/${id}/control`, control);
-    return response.data?.data || response.data;
-  },
-
-  getHistory: async (id: string, limit = 50) => {
-    const response = await api.get(`/devices/${id}/history`, {
-      params: { limit },
+  list: async (homeId?: number): Promise<Device[]> => {
+    const res = await api.get<{ data: Device[] }>('/devices', {
+      params: homeId ? { homeId } : undefined,
     });
-    return response.data?.data || response.data;
+    return res.data ?? [];
+  },
+
+  getById: async (id: number): Promise<Device> => {
+    const res = await api.get<{ data: Device }>(`/devices/${id}`);
+    return res.data;
+  },
+
+  getChannels: async (deviceId: number): Promise<Channel[]> => {
+    const res = await api.get<{ data: { channels: Channel[] } }>(
+      `/channels/device/${deviceId}`,
+    );
+    return res.data?.channels ?? [];
+  },
+
+  setChannelState: async (
+    channelId: number,
+    payload: ChannelStatePayload,
+  ): Promise<void> => {
+    await api.post(`/channels/${channelId}/state`, payload);
+  },
+
+  getChannelHistory: async (channelId: number, limit = 50) => {
+    const res = await api.get<{ data: any[] }>(
+      `/channels/${channelId}/history`,
+      {
+        params: { limit },
+      },
+    );
+    return res.data ?? [];
+  },
+
+  update: async (
+    id: number,
+    data: { deviceName?: string; roomId?: number | null },
+  ): Promise<Device> => {
+    const res = await api.patch<{ data: Device }>(`/devices/${id}`, data);
+    return res.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/devices/${id}`);
+  },
+
+  getByRoom: async (roomId: number): Promise<Device[]> => {
+    const res = await api.get<{ data: Device[] }>(`/rooms/${roomId}/devices`);
+    return res.data ?? [];
   },
 };
